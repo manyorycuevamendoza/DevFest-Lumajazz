@@ -101,5 +101,8 @@ La documentación completa del proyecto IronCoach se encuentra en la carpeta [`/
 - **[Motor Nutricional](./docs/05-nutrition-engine.md)** - Especificaciones técnicas del core
 - **[Integración con Gemini](./docs/06-gemini-integration.md)** - IA y reconocimiento de alimentos
 - **[Script de Demo](./docs/07-demo-script.md)** - Guion para la presentación
+- **[Flujo de Solución ASCII](./docs/08-solution-flow-ascii.md)** - Diagrama completo del prototipo
+- **[UI/UX Design](./docs/09-ui-ux-design.md)** - Especificaciones de diseño (taste-skill)
+- **[Guía de Estilo Frontend](./docs/10-frontend-ascii-style.md)** - Sistema de diseño en ASCII
 
 👉 **[Índice completo de documentación](./docs/README.md)**
