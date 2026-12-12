@@ -31,6 +31,14 @@ import {
 
 const CATEGORIES = ["Todos", "Hierro", "Vitamina C"] as const;
 
+function inferMealType(time: string): string {
+  const h24 = Number(time.split(":")[0] || 12);
+  if (h24 < 11) return "desayuno";
+  if (h24 < 15) return "almuerzo";
+  if (h24 < 18) return "snack";
+  return "cena";
+}
+
 export default function CapturePage() {
   const router = useRouter();
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -41,8 +49,9 @@ export default function CapturePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] =
     useState<(typeof CATEGORIES)[number]>("Todos");
-  const [mealTime, setMealTime] = useState("12:30");
-  const [mealType, setMealType] = useState("almuerzo");
+  // Hora actual del dispositivo (la página solo se monta en el cliente)
+  const [mealTime, setMealTime] = useState(() => new Date().toTimeString().slice(0, 5));
+  const [mealType, setMealType] = useState(() => inferMealType(mealTime));
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [imageGcsPath, setImageGcsPath] = useState<string | null>(null);
   const [loadingModal, setLoadingModal] = useState(false);
@@ -157,20 +166,10 @@ export default function CapturePage() {
   const handleCalculate = () => {
     if (foods.length === 0) return;
 
-    const h24 = Number(mealTime.split(":")[0] || 12);
-    const inferredMealType =
-      h24 < 11
-        ? "desayuno"
-        : h24 < 15
-        ? "almuerzo"
-        : h24 < 18
-        ? "snack"
-        : "cena";
-
     const payload = {
       foods,
       edad_meses: activeChild.ageMonths,
-      meal_type: inferredMealType,
+      meal_type: inferMealType(mealTime),
       meal_time: mealTime,
       image_gcs_path: imageGcsPath,
       photoUrl: photoPreview,

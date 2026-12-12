@@ -247,9 +247,29 @@ export interface TimelineConflictView {
   ironMealLabel: string;
   inhibitorMealTime: string;
   inhibitorMealLabel: string;
+  inhibitorKindLabel: string;
   safeAfterTime: string;
   advice: string;
   conflictingMealIds: string[];
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Alimento que frena el hierro en una comida y por qué. */
+function describeInhibitor(meal: MealRecord): { name: string; kind: string } {
+  const dairy = meal.foods.find(
+    (f) => f.category === "lacteo" || lookupCatalogFood(f)?.role === "lacteo"
+  );
+  if (dairy) return { name: dairy.name, kind: "lácteo" };
+  const tannin = meal.foods.find((f) => lookupCatalogFood(f)?.has_tannins);
+  if (tannin) return { name: tannin.name, kind: "tiene taninos" };
+  const calcium = meal.foods.find(
+    (f) => (lookupCatalogFood(f)?.calcium_mg_100g ?? 0) >= 100
+  );
+  if (calcium) return { name: calcium.name, kind: "tiene calcio" };
+  return { name: meal.analysis.inhibitors[0]?.source || "Bebida o lácteo", kind: "frena el hierro" };
 }
 
 export function detectChildMealConflicts(meals: MealRecord[]): TimelineConflictView[] {
@@ -274,15 +294,18 @@ export function detectChildMealConflicts(meals: MealRecord[]): TimelineConflictV
   for (let i = 0; i < enriched.length; i += 1) {
     const a = enriched[i];
     if (a.hasIron && a.hasInhibitor) {
+      const inhibitor = describeInhibitor(a.meal);
+      const safeAt = addHours12h(a.meal.meal_time, 3);
       results.push({
         id: `intra_${a.meal.meal_id}`,
         gapLabel: "Misma comida",
         ironMealTime: formatTime12h(a.meal.meal_time),
-        ironMealLabel: a.meal.meal_type,
+        ironMealLabel: capitalize(a.meal.meal_type),
         inhibitorMealTime: formatTime12h(a.meal.meal_time),
-        inhibitorMealLabel: a.meal.foods.find((f) => f.category === "lacteo")?.name || "Lácteo",
-        safeAfterTime: addHours12h(a.meal.meal_time, 3),
-        advice: `Espera al menos 3 horas antes de dar lácteos (desde las ${addHours12h(a.meal.meal_time, 3)}).`,
+        inhibitorMealLabel: inhibitor.name,
+        inhibitorKindLabel: inhibitor.kind,
+        safeAfterTime: safeAt,
+        advice: `${inhibitor.name} en la misma comida hace que aproveche menos el hierro. La próxima vez, espera hasta las ${safeAt}.`,
         conflictingMealIds: [a.meal.meal_id],
       });
     }
@@ -293,25 +316,20 @@ export function detectChildMealConflicts(meals: MealRecord[]): TimelineConflictV
       if (diff <= 150 && ((a.hasIron && b.hasInhibitor) || (b.hasIron && a.hasInhibitor))) {
         const ironEntry = a.hasIron ? a : b;
         const inhEntry = a.hasIron ? b : a;
-        const inhFood =
-          inhEntry.meal.foods.find((f) => {
-            const meta = lookupCatalogFood(f);
-            return f.category === "lacteo" || meta?.role === "lacteo";
-          })?.name || inhEntry.meal.meal_type;
-        const shortInh = inhFood.split(" ")[0];
+        const inhibitor = describeInhibitor(inhEntry.meal);
         const safeAt = addHours12h(ironEntry.meal.meal_time, 3);
-        const capMeal =
-          ironEntry.meal.meal_type.charAt(0).toUpperCase() +
-          ironEntry.meal.meal_type.slice(1);
+        const ironMeal = ironEntry.meal.meal_type;
+        const ofIronMeal = ironMeal === "cena" ? "de la cena" : `del ${ironMeal}`;
         results.push({
           id: `pair_${ironEntry.meal.meal_id}_${inhEntry.meal.meal_id}`,
           gapLabel: formatDurationGap(diff),
           ironMealTime: formatTime12h(ironEntry.meal.meal_time),
-          ironMealLabel: capMeal,
+          ironMealLabel: capitalize(ironMeal),
           inhibitorMealTime: formatTime12h(inhEntry.meal.meal_time),
-          inhibitorMealLabel: shortInh,
+          inhibitorMealLabel: inhibitor.name,
+          inhibitorKindLabel: inhibitor.kind,
           safeAfterTime: safeAt,
-          advice: `Espera al menos 3 horas antes de dar lácteos (desde las ${safeAt}).`,
+          advice: `${inhibitor.name} muy cerca ${ofIronMeal} hace que aproveche menos el hierro. La próxima vez, espera hasta las ${safeAt}.`,
           conflictingMealIds: [inhEntry.meal.meal_id],
         });
       }

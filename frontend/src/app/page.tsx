@@ -56,12 +56,15 @@ export default function HomePage() {
     hasVitaminCActive,
   } = useAppState();
 
-  // Usuario Firebase sin onboarding → forzar flujo de registro
+  // Sin hijo cargado o sin onboarding → forzar flujo de registro
+  const needsOnboarding =
+    sessionMode !== "guest" &&
+    (!activeChild.id || (sessionMode === "firebase" && !onboardingCompleted));
   useEffect(() => {
-    if (authChecked && sessionMode === "firebase" && !onboardingCompleted) {
+    if (authChecked && needsOnboarding) {
       router.replace("/onboarding");
     }
-  }, [authChecked, sessionMode, onboardingCompleted, router]);
+  }, [authChecked, needsOnboarding, router]);
 
   const [selectedDay, setSelectedDay] = useState(12);
   const [topRecipe, setTopRecipe] = useState<RecipeRecommendation | null>(null);
@@ -147,7 +150,7 @@ export default function HomePage() {
     };
   }, [sessionMode, activeChild.ageMonths, dailyAbsorbableMg]);
 
-  if (!ready || !authChecked) {
+  if (!ready || !authChecked || needsOnboarding) {
     return (
       <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex items-center justify-center">
         <p className="font-body text-body-md text-light-outline">
@@ -376,21 +379,27 @@ export default function HomePage() {
             </div>
 
             <div className="bg-light-surface-container-lowest rounded-md px-gutter-md py-gutter-sm border border-light-error-border/60 flex items-center justify-between gap-gutter-xs">
-              <div className="flex flex-col items-start">
+              <div className="flex flex-col items-start max-w-[40%]">
                 <span className="font-mono text-label-md text-light-on-surface tabular-nums">
                   {primaryConflict.ironMealTime}
                 </span>
-                <span className="font-label text-label-sm text-light-outline">
+                <span className="font-label text-label-sm text-light-on-surface">
                   {primaryConflict.ironMealLabel}
+                </span>
+                <span className="font-label text-label-sm text-light-outline">
+                  con hierro
                 </span>
               </div>
               <div className="flex-1 h-1 mx-gutter-sm rounded-full bg-light-error-border" />
-              <div className="flex flex-col items-end">
+              <div className="flex flex-col items-end text-right max-w-[40%]">
                 <span className="font-mono text-label-md text-light-error tabular-nums">
                   {primaryConflict.inhibitorMealTime}
                 </span>
                 <span className="font-label text-label-sm text-light-on-error-container">
                   {primaryConflict.inhibitorMealLabel}
+                </span>
+                <span className="font-label text-label-sm text-light-outline">
+                  {primaryConflict.inhibitorKindLabel}
                 </span>
               </div>
             </div>
