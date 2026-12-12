@@ -53,13 +53,7 @@ const INITIAL_PLATE: DetectedFoodItem[] = [
   },
 ];
 
-const CATEGORIES = [
-  "Todos",
-  "Hemo",
-  "Vegetal",
-  "Vitamina C",
-  "Lácteos",
-] as const;
+const CATEGORIES = ["Todos", "Hierro", "Vitamina C"] as const;
 
 export default function CapturePage() {
   const router = useRouter();
@@ -95,8 +89,14 @@ export default function CapturePage() {
 
   const filteredFoods = useMemo(() => {
     if (selectedCategory === "Todos") return foods;
+    if (selectedCategory === "Hierro") {
+      return foods.filter((f) => {
+        const cat = getFoodRoleLabel(f).categoryFilter;
+        return cat === "Hemo" || cat === "Vegetal";
+      });
+    }
     return foods.filter(
-      (f) => getFoodRoleLabel(f).categoryFilter === selectedCategory
+      (f) => getFoodRoleLabel(f).categoryFilter === "Vitamina C"
     );
   }, [foods, selectedCategory]);
 
@@ -313,7 +313,7 @@ export default function CapturePage() {
         <div className="flex flex-col gap-gutter-md">
           {/* Filtros horizontales */}
           <div
-            className="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs"
+            className="grid grid-cols-3 gap-gutter-sm"
             role="group"
             aria-label="Categorías de alimentos"
           >
@@ -326,7 +326,7 @@ export default function CapturePage() {
                   variant={active ? "default" : "outline"}
                   size="md"
                   onClick={() => setSelectedCategory(cat)}
-                  className="px-gutter-lg shrink-0"
+                  className="px-gutter-sm"
                 >
                   {cat}
                 </Button>

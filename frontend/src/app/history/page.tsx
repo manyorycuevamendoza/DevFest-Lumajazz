@@ -292,23 +292,33 @@ export default function HistoryPage() {
 
                     <Separator className="-mb-1" />
 
-                    <footer className="flex items-center justify-end gap-gutter-sm">
-                      <Button asChild variant="ghost" size="md">
+                    <footer className="flex items-center justify-end gap-gutter-xs">
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="icon"
+                        className="text-light-on-surface-variant hover:text-light-on-surface"
+                      >
                         <Link
                           href={`/detail?id=${encodeURIComponent(meal.meal_id)}`}
+                          aria-label="Ver detalle"
+                          title="Ver detalle"
                         >
-                          <span>Ver detalle</span>
+                          <MaterialIcon
+                            name="visibility"
+                            className="text-[20px]"
+                          />
                         </Link>
                       </Button>
                       <Button
                         type="button"
                         variant="destructiveGhost"
-                        size="md"
+                        size="icon"
+                        aria-label="Eliminar comida"
+                        title="Eliminar"
                         onClick={() => void removeMealForActiveChild(meal.meal_id)}
-                        className="gap-gutter-xs"
                       >
-                        <MaterialIcon name="delete" className="text-[18px]" />
-                        <span>Eliminar</span>
+                        <MaterialIcon name="delete" className="text-[20px]" />
                       </Button>
                     </footer>
                   </Card>
