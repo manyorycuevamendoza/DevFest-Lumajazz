@@ -6,11 +6,8 @@ import { useRouter } from "next/navigation";
 import { useAppState } from "@/lib/store";
 import {
   detectChildMealConflicts,
-  fetchRecipes,
-  type RecipeRecommendation,
 } from "@/lib/api";
 import {
-  DEFAULT_SUGGESTION_IMAGE,
   formatChildAge,
   formatMealShortSummary,
   formatTime12h,
@@ -67,7 +64,6 @@ export default function HomePage() {
   }, [authChecked, needsOnboarding, router]);
 
   const [selectedDay, setSelectedDay] = useState(12);
-  const [topRecipe, setTopRecipe] = useState<RecipeRecommendation | null>(null);
 
   const selectedDate =
     WEEK_DAYS.find((d) => d.day === selectedDay)?.date || "2026-12-12";
@@ -132,24 +128,6 @@ export default function HomePage() {
     selectedDate,
   ]);
 
-  useEffect(() => {
-    if (sessionMode === "guest") return;
-    let active = true;
-    const load = async () => {
-      const res = await fetchRecipes({
-        edadMeses: activeChild.ageMonths,
-        consumedMg: dailyAbsorbableMg,
-      });
-      if (active && res?.recipes?.length) {
-        setTopRecipe(res.recipes[0]);
-      }
-    };
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [sessionMode, activeChild.ageMonths, dailyAbsorbableMg]);
-
   if (!ready || !authChecked || needsOnboarding) {
     return (
       <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex items-center justify-center">
@@ -178,16 +156,6 @@ export default function HomePage() {
 
   const headerInitials =
     activeChild.firstName.trim().slice(0, 2).toUpperCase() || "IC";
-  const suggestionPrice = topRecipe
-    ? `S/ ${topRecipe.total_cost_soles.toFixed(2)}`
-    : "S/ 3.50";
-  const suggestionText = topRecipe
-    ? `${topRecipe.name} (`
-    : "Sangrecita (50g) + arroz + limonada con camu camu (";
-  const suggestionIron = topRecipe
-    ? `${topRecipe.iron_absorbable_mg.toFixed(1)} mg absorbible`
-    : "3.2 mg absorbible";
-
   return (
     <>
       <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col">
@@ -409,29 +377,6 @@ export default function HomePage() {
             </p>
           </Card>
         )}
-
-        {/* NIVEL 3 — Próxima Comida Sugerida */}
-        <Card className="bg-light-card-hemo shadow-none p-gutter-md flex items-center gap-gutter-md">
-          <FoodAvatar
-            src={DEFAULT_SUGGESTION_IMAGE}
-            foodName="Sangrecita con arroz y limonada con camu camu"
-            foodId="sangrecita"
-            size="lg"
-            className="border border-light-surface-container-lowest shadow-sm"
-          />
-          <div className="flex flex-col gap-gutter-xs min-w-0">
-            <span className="font-label text-label-sm text-light-primary tabular-nums">
-              Próxima comida · {suggestionPrice}
-            </span>
-            <p className="font-body text-body-md text-light-on-surface text-pretty">
-              {suggestionText}
-              <strong className="font-semibold text-light-primary tabular-nums">
-                {suggestionIron}
-              </strong>
-              )
-            </p>
-          </div>
-        </Card>
 
         {/* NIVEL 4 — Comidas de hoy */}
         <section
