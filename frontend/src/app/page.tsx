@@ -147,7 +147,7 @@ export default function HomePage() {
     };
   }, [sessionMode, activeChild.ageMonths, dailyAbsorbableMg]);
 
-  if (!ready) {
+  if (!ready || !authChecked) {
     return (
       <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex items-center justify-center">
         <p className="font-body text-body-md text-light-outline">

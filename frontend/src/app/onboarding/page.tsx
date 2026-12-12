@@ -129,9 +129,9 @@ export default function OnboardingPage() {
               className="hover:bg-light-surface-container-lowest"
             >
               <Link
-                href={sessionMode === "firebase" ? "/profiles" : "/login"}
+                href={sessionMode === "guest" ? "/login" : "/profiles"}
                 aria-label={
-                  sessionMode === "firebase"
+                  sessionMode !== "guest"
                     ? "Volver a perfiles"
                     : "Volver al inicio de sesión"
                 }

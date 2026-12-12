@@ -318,27 +318,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const { auth } = getFirebaseClient();
 
-    // Si Firebase no está configurado, restaurar sesión de localStorage (solo invitado/demo)
-    if (!auth || !isFirebaseConfigured) {
+    const restoreDemoSession = () => {
       try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed.sessionMode === "demo") {
-            setSessionMode("demo");
-            if (parsed.caregiverName) setCaregiverName(parsed.caregiverName);
-            if (typeof parsed.onboardingCompleted === "boolean") setOnboardingCompleted(parsed.onboardingCompleted);
-            const savedProfiles = Array.isArray(parsed.childrenProfiles) && parsed.childrenProfiles.length
-              ? parsed.childrenProfiles
-              : DEFAULT_CHILDREN;
-            setChildrenProfiles(savedProfiles);
-            if (parsed.activeChildId) setActiveChildId(parsed.activeChildId);
-            else setActiveChildId(savedProfiles[0]?.id || "mateo");
-            setMealsByChild(parsed.mealsByChild || { mateo: DEFAULT_MATEO_MEALS });
-          }
-        }
+        const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null");
+        if (parsed?.sessionMode !== "demo") return;
+        const profiles: ChildProfileItem[] = parsed.childrenProfiles?.length
+          ? parsed.childrenProfiles
+          : DEFAULT_CHILDREN;
+        setSessionMode("demo");
+        setCaregiverName(parsed.caregiverName || "Invitado");
+        setOnboardingCompleted(true);
+        setChildrenProfiles(profiles);
+        setActiveChildId(parsed.activeChildId || profiles[0].id);
+        setMealsByChild(parsed.mealsByChild || { mateo: DEFAULT_MATEO_MEALS });
       } catch { /* ignorar */ }
+    };
+
+    if (!auth || !isFirebaseConfigured) {
+      restoreDemoSession();
       setReady(true);
+      setAuthChecked(true);
       return;
     }
 
@@ -348,6 +347,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (user) {
+        // Evita redirigir con datos a medio cargar
+        setAuthChecked(false);
         setSessionMode("firebase");
         if (user.displayName) setCaregiverName(user.displayName.split(" ")[0]);
         if (db) {
@@ -411,7 +412,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } else {
-        // Sin sesión Firebase activa: mantener estado actual (invitado/demo ya configurado por continueAsGuest)
+        restoreDemoSession();
       }
       setAuthChecked(true);
     });
@@ -421,8 +422,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    // Solo persistir en localStorage para sesiones de invitado/demo
-    if (sessionMode === "firebase") return;
+    // Solo persistir la demo: un estado vacío no debe pisar la sesión guardada
+    if (sessionMode !== "demo") return;
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
@@ -467,7 +468,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const { auth } = getFirebaseClient();
     if (auth && isFirebaseConfigured) {
       await signInWithPopup(auth, new GoogleAuthProvider());
-      setSessionMode("firebase");
       return;
     }
     setSessionMode("demo");
@@ -482,7 +482,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } catch {
         await createUserWithEmailAndPassword(auth, email, pass);
       }
-      setSessionMode("firebase");
       return;
     }
     const cleanName = email.split("@")[0].trim();
@@ -507,8 +506,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (auth && firebaseUser) {
       await signOut(auth);
     }
+    window.localStorage.removeItem(STORAGE_KEY);
     setFirebaseUser(null);
     setSessionMode("guest");
+    setOnboardingCompleted(false);
+    setChildrenProfiles([]);
+    setActiveChildId("");
+    setMealsByChild({});
   };
 
   const setActiveChild = (childId: string) => {
