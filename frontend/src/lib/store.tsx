@@ -533,9 +533,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (existing) {
       const updated: ChildProfileItem = { ...existing, ...child };
       const next = childrenProfiles.map((c) => (c.id === existing.id ? updated : c));
+      const nextActiveId = setAsActive || !activeChildId ? existing.id : activeChildId;
       setChildrenProfiles(next);
-      if (setAsActive) setActiveChildId(existing.id);
-      void syncFirebaseUser({ childrenProfiles: next, activeChildId: existing.id });
+      setActiveChildId(nextActiveId);
+      void syncFirebaseUser({ childrenProfiles: next, activeChildId: nextActiveId });
       return updated;
     }
 
@@ -544,16 +545,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       id: `child_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     };
     const next = [newItem, ...childrenProfiles];
+    // Siempre debe haber un hijo activo: las comidas se guardan bajo su id
+    const nextActiveId = setAsActive || !activeChildId ? newItem.id : activeChildId;
     setChildrenProfiles(next);
-    if (setAsActive) setActiveChildId(newItem.id);
-    void syncFirebaseUser({ childrenProfiles: next, activeChildId: newItem.id });
+    setActiveChildId(nextActiveId);
+    void syncFirebaseUser({ childrenProfiles: next, activeChildId: nextActiveId });
     return newItem;
   };
 
   const removeChildProfile = (childId: string) => {
-    if (childrenProfiles.length <= 1) return;
+    // Durante el onboarding sí se puede quitar al único hijo recién agregado
+    if (childrenProfiles.length <= 1 && onboardingCompleted) return;
     const next = childrenProfiles.filter((c) => c.id !== childId);
-    const nextActiveId = activeChildId === childId ? next[0].id : activeChildId;
+    const nextActiveId = activeChildId === childId ? next[0]?.id ?? "" : activeChildId;
     setChildrenProfiles(next);
     setActiveChildId(nextActiveId);
     void syncFirebaseUser({ childrenProfiles: next, activeChildId: nextActiveId });

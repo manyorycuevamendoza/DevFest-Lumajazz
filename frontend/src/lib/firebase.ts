@@ -1,6 +1,6 @@
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
+import { initializeFirestore, type Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "",
@@ -34,7 +34,8 @@ export function getFirebaseClient(): {
   if (!appInstance) {
     appInstance = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
     authInstance = getAuth(appInstance);
-    dbInstance = getFirestore(appInstance);
+    // Firestore rechaza el documento entero si algún campo es undefined
+    dbInstance = initializeFirestore(appInstance, { ignoreUndefinedProperties: true });
   }
 
   return { app: appInstance, auth: authInstance, db: dbInstance };

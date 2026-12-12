@@ -171,10 +171,11 @@ export function createLocalMealRecord(payload: {
   photoUrl?: string | null;
 }): MealRecord {
   const analysis = estimateLocalPlateIron(payload.foods, payload.edad_meses);
+  const today = new Date().toLocaleDateString("en-CA");
   return {
     meal_id: `local_${Date.now()}`,
-    meal_date: "2026-12-12",
-    timestamp: `2026-12-12T${payload.meal_time}:00`,
+    meal_date: today,
+    timestamp: `${today}T${payload.meal_time}:00`,
     meal_time: payload.meal_time,
     meal_type: payload.meal_type,
     foods: payload.foods,

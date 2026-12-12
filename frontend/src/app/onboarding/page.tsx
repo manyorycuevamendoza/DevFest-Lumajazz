@@ -450,6 +450,7 @@ export default function OnboardingPage() {
           variant="outline"
           size="md"
           onClick={handleSaveAndAddAnother}
+          disabled={!firstName.trim()}
           className="w-full"
         >
           <span>+ Guardar y agregar otro hijo</span>
@@ -458,6 +459,7 @@ export default function OnboardingPage() {
         <Button
           type="button"
           onClick={handleStart}
+          disabled={!firstName.trim() && childrenProfiles.length === 0}
           className="w-full shadow-[0_4px_16px_rgba(200,30,30,0.22)]"
         >
           <span>Comenzar</span>
