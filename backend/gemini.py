@@ -1,12 +1,12 @@
 """Cliente multimodal de Vertex AI (Gemini) para IronCoach.
 
 Actúa exclusivamente como sensor estructurado (imagen -> JSON tipado)
-usando el SDK oficial `google-genai` y el modelo vigente `gemini-4-hydrogen`.
+usando el SDK oficial `google-genai` y generate_content (API estándar).
 """
 
 from __future__ import annotations
 
-import base64
+import json
 import os
 from typing import Literal, Optional
 
@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from nutrition import FoodDatabase
 
-DEFAULT_MODEL = "gemini-4-hydrogen"
+DEFAULT_MODEL = "gemini-2.0-flash-001"
 
 
 class DetectedFood(BaseModel):
@@ -52,7 +52,7 @@ class GeminiNotConfiguredError(RuntimeError):
 
 
 class GeminiClient:
-    """Sensor visual sin estado basado en `google-genai` v3.8+."""
+    """Sensor visual sin estado basado en `google-genai` generate_content."""
 
     def __init__(self, food_db: Optional[FoodDatabase] = None) -> None:
         self.db = food_db or FoodDatabase()
@@ -101,57 +101,84 @@ class GeminiClient:
         scan_mode: Literal["meal", "fridge"] = "meal",
     ) -> MealDetectionResult:
         """Envía bytes de imagen a Gemini y retorna alimentos estructurados y normalizados."""
+        from google.genai import types
+
         client = self._get_client()
         model = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
-        image_b64 = base64.b64encode(image_bytes).decode("utf-8")
 
         if scan_mode == "fridge":
             user_text = (
                 "Analiza esta fotografía de un refrigerador o despensa en Perú e "
                 "identifica los ingredientes útiles para comidas de un niño de "
-                f"{edad_meses} meses, estimando cantidad en gramos o mililitros."
+                f"{edad_meses} meses, estimando cantidad en gramos o mililitros. "
+                "Responde SOLO con JSON válido según el esquema indicado."
             )
         else:
             user_text = (
                 f"Analiza este plato para un niño peruano de {edad_meses} meses "
-                "e identifica cada alimento visible con su cantidad estimada en gramos o mililitros."
+                "e identifica cada alimento visible con su cantidad estimada en gramos o mililitros. "
+                "Responde SOLO con JSON válido según el esquema indicado."
             )
 
-        interaction_kwargs = {
-            "model": model,
-            "system_instruction": (
-                "Eres un sensor especializado en identificar alimentos peruanos en fotografías "
-                "de platos o despensas (ej. sangrecita, hígado de pollo, bofe, lentejas, "
-                "camu camu, arroz, jugo de naranja, yogurt, leche). "
-                "Estima porciones visuales en gramos o mililitros. "
-                "NO realices cálculos nutricionales; devuelve únicamente JSON válido."
-            ),
-            "input": [
-                {"type": "text", "text": user_text},
-                {"type": "image", "data": image_b64, "mime_type": mime_type},
-            ],
-            "generation_config": {"temperature": 0.2},
-            "response_format": {
-                "type": "text",
-                "mime_type": "application/json",
-                "schema": MealDetectionResult.model_json_schema(),
-            },
-            "store": False,
-        }
+        system_instruction = (
+            "Eres un sensor especializado en identificar alimentos peruanos en fotografías "
+            "de platos o despensas (ej. sangrecita, hígado de pollo, bofe, lentejas, "
+            "camu camu, arroz, jugo de naranja, yogurt, leche). "
+            "Estima porciones visuales en gramos o mililitros. "
+            "NO realices cálculos nutricionales; devuelve únicamente JSON válido."
+        )
+
+        schema = MealDetectionResult.model_json_schema()
 
         try:
-            interaction = client.interactions.create(**interaction_kwargs)
+            response = client.models.generate_content(
+                model=model,
+                contents=[
+                    types.Content(
+                        role="user",
+                        parts=[
+                            types.Part.from_text(text=user_text),
+                            types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                        ],
+                    )
+                ],
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    temperature=0.2,
+                    response_mime_type="application/json",
+                    response_schema=schema,
+                ),
+            )
         except DefaultCredentialsError as exc:
             api_key = os.environ.get("GEMINI_API_KEY", "").strip()
             if api_key:
-                from google import genai
+                from google import genai as _genai
 
-                fallback_client = genai.Client(api_key=api_key)
-                interaction = fallback_client.interactions.create(**interaction_kwargs)
+                fallback_client = _genai.Client(api_key=api_key)
+                response = fallback_client.models.generate_content(
+                    model=model,
+                    contents=[
+                        types.Content(
+                            role="user",
+                            parts=[
+                                types.Part.from_text(text=user_text),
+                                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                            ],
+                        )
+                    ],
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_instruction,
+                        temperature=0.2,
+                        response_mime_type="application/json",
+                        response_schema=schema,
+                    ),
+                )
             else:
                 raise GeminiNotConfiguredError(str(exc)) from exc
 
-        result = MealDetectionResult.model_validate_json(interaction.output_text)
+        raw = response.text or "{}"
+        result = MealDetectionResult.model_validate_json(raw)
+
         filtered: list[DetectedFood] = []
         for food in result.foods:
             if food.confidence < 0.6:
