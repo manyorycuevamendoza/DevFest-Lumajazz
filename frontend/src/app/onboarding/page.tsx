@@ -27,6 +27,7 @@ import {
 export default function OnboardingPage() {
   const router = useRouter();
   const {
+    authChecked,
     onboardingCompleted,
     childrenProfiles,
     addChildProfile,
@@ -34,8 +35,8 @@ export default function OnboardingPage() {
     completeOnboarding,
   } = useAppState();
 
-  const [firstName, setFirstName] = useState("Mateo");
-  const [lastName, setLastName] = useState("Quispe");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [ageUnit, setAgeUnit] = useState<"meses" | "anos">("anos");
   const [exactMonths, setExactMonths] = useState(18);
   const [selectedYears, setSelectedYears] = useState(1);
@@ -45,13 +46,10 @@ export default function OnboardingPage() {
   const [savedChipIds, setSavedChipIds] = useState<string[]>([]);
 
   const visibleChips = useMemo(() => {
-    const allowedIds = new Set<string>(["sofia", ...savedChipIds]);
     return childrenProfiles.filter(
-      (c) =>
-        (onboardingCompleted ? c.id !== "mateo" : allowedIds.has(c.id)) &&
-        !hiddenChipIds.includes(c.id)
+      (c) => savedChipIds.includes(c.id) && !hiddenChipIds.includes(c.id)
     );
-  }, [childrenProfiles, onboardingCompleted, savedChipIds, hiddenChipIds]);
+  }, [childrenProfiles, savedChipIds, hiddenChipIds]);
 
   const computedTotalMonths =
     ageUnit === "meses" ? exactMonths : selectedYears * 12 + extraMonths;
@@ -108,6 +106,14 @@ export default function OnboardingPage() {
     completeOnboarding();
     router.push("/");
   };
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-4 border-light-primary border-t-transparent animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between animate-enter">

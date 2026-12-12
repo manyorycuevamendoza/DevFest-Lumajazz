@@ -35,6 +35,7 @@ export interface ChildProfileItem {
 
 interface AppContextValue {
   ready: boolean;
+  authChecked: boolean;
   sessionMode: "guest" | "demo" | "firebase";
   firebaseUser: User | null;
   caregiverName: string;
@@ -292,43 +293,44 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const [sessionMode, setSessionMode] = useState<"guest" | "demo" | "firebase">("guest");
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [caregiverName, setCaregiverName] = useState("María");
   const [onboardingCompleted, setOnboardingCompleted] = useState(false);
-  const [childrenProfiles, setChildrenProfiles] =
-    useState<ChildProfileItem[]>(DEFAULT_CHILDREN);
+  const [childrenProfiles, setChildrenProfiles] = useState<ChildProfileItem[]>(DEFAULT_CHILDREN);
   const [activeChildId, setActiveChildId] = useState("mateo");
-  const [mealsByChild, setMealsByChild] = useState<Record<string, MealRecord[]>>({
-    mateo: DEFAULT_MATEO_MEALS,
-  });
+  const [mealsByChild, setMealsByChild] = useState<Record<string, MealRecord[]>>({ mateo: DEFAULT_MATEO_MEALS });
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.sessionMode === "demo") setSessionMode("demo");
-        if (parsed.caregiverName) setCaregiverName(parsed.caregiverName);
-        if (typeof parsed.onboardingCompleted === "boolean") {
-          setOnboardingCompleted(parsed.onboardingCompleted);
-        }
-        if (Array.isArray(parsed.childrenProfiles) && parsed.childrenProfiles.length) {
-          setChildrenProfiles(parsed.childrenProfiles);
-        }
-        if (parsed.activeChildId) setActiveChildId(parsed.activeChildId);
-        if (parsed.mealsByChild) setMealsByChild(parsed.mealsByChild);
-      }
-    } catch {
-      // Ignorar localStorage inválido
-    }
-    setReady(true);
+    const { auth } = getFirebaseClient();
 
-    const { auth, db } = getFirebaseClient();
+    // Si Firebase no está configurado, cargar demo inmediatamente
     if (!auth || !isFirebaseConfigured) {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.sessionMode === "demo") setSessionMode("demo");
+          if (parsed.caregiverName) setCaregiverName(parsed.caregiverName);
+          if (typeof parsed.onboardingCompleted === "boolean") setOnboardingCompleted(parsed.onboardingCompleted);
+          if (Array.isArray(parsed.childrenProfiles) && parsed.childrenProfiles.length) setChildrenProfiles(parsed.childrenProfiles);
+          else setChildrenProfiles(DEFAULT_CHILDREN);
+          if (parsed.activeChildId) setActiveChildId(parsed.activeChildId);
+          if (parsed.mealsByChild) setMealsByChild(parsed.mealsByChild);
+          else setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+        } else {
+          setChildrenProfiles(DEFAULT_CHILDREN);
+          setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+        }
+      } catch { /* ignorar */ }
+      setReady(true);
       return;
     }
 
+    setReady(true);
+
+    const { db } = getFirebaseClient();
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (user) {
@@ -368,14 +370,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } else {
-        // Logout: restaurar data demo para modo invitado
-        setChildrenProfiles(DEFAULT_CHILDREN);
-        setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
-        setActiveChildId("mateo");
-        setOnboardingCompleted(false);
-        setCaregiverName("María");
-        setSessionMode("guest");
+        // Sin usuario Firebase: cargar demo desde localStorage o defaults
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.sessionMode === "demo") setSessionMode("demo");
+            if (parsed.caregiverName) setCaregiverName(parsed.caregiverName);
+            if (typeof parsed.onboardingCompleted === "boolean") setOnboardingCompleted(parsed.onboardingCompleted);
+            if (Array.isArray(parsed.childrenProfiles) && parsed.childrenProfiles.length) setChildrenProfiles(parsed.childrenProfiles);
+            else setChildrenProfiles(DEFAULT_CHILDREN);
+            if (parsed.activeChildId) setActiveChildId(parsed.activeChildId);
+            if (parsed.mealsByChild) setMealsByChild(parsed.mealsByChild);
+            else setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+          } else {
+            setChildrenProfiles(DEFAULT_CHILDREN);
+            setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+            setActiveChildId("mateo");
+            setCaregiverName("María");
+            setSessionMode("guest");
+          }
+        } catch {
+          setChildrenProfiles(DEFAULT_CHILDREN);
+          setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+          setActiveChildId("mateo");
+          setSessionMode("guest");
+        }
       }
+      setAuthChecked(true);
     });
 
     return () => unsub();
@@ -609,6 +631,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider
       value={{
         ready,
+        authChecked,
         sessionMode,
         firebaseUser,
         caregiverName,
