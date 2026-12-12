@@ -87,3 +87,19 @@ Crear herramientas basadas en IA que optimicen los flujos de desarrollo de softw
 ---
 
 **Nota:** Todos los proyectos de las cinco categorías serán evaluados bajo los mismos criterios de evaluación y podrán optar por el primer, segundo y tercer puesto de la Hackathon DevFest Lima 2026.
+
+---
+
+## 📚 Documentación Técnica
+
+La documentación completa del proyecto IronCoach se encuentra en la carpeta [`/docs`](./docs):
+
+- **[Overview del Proyecto](./docs/01-overview.md)** - Problema, solución y diferenciadores
+- **[Arquitectura](./docs/02-architecture.md)** - Stack tecnológico y diseño del sistema
+- **[Setup de Infraestructura en la Nube](./docs/03-setup-cloud.md)** - Configuración GCP/Firebase
+- **[Roadmap MVP](./docs/04-mvp-roadmap.md)** - Plan de desarrollo priorizado
+- **[Motor Nutricional](./docs/05-nutrition-engine.md)** - Especificaciones técnicas del core
+- **[Integración con Gemini](./docs/06-gemini-integration.md)** - IA y reconocimiento de alimentos
+- **[Script de Demo](./docs/07-demo-script.md)** - Guion para la presentación
+
+👉 **[Índice completo de documentación](./docs/README.md)**
