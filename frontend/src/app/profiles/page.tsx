@@ -27,7 +27,8 @@ export default function ProfilesPage() {
   };
 
   return (
-    <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col animate-enter">
+    <>
+      <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col">
       {/* Cabecera limpia: Título Perfiles + subtítulo */}
       <header className="bg-light-surface px-5 pt-6 pb-4 flex flex-col gap-1">
         <h1 className="font-headline text-headline-md text-light-on-surface">
@@ -39,7 +40,7 @@ export default function ProfilesPage() {
       </header>
 
       {/* Main Content: Lista vertical de hijos */}
-      <main className="flex-1 px-5 pt-2 pb-[112px] flex flex-col justify-between gap-5">
+      <main className="flex-1 px-5 pt-2 pb-[112px] flex flex-col justify-between gap-5 animate-enter">
         <section className="flex flex-col gap-4" aria-label="Perfiles de hijos">
           {childrenProfiles.map((child) => {
             const isActive = child.id === activeChild.id;
@@ -130,8 +131,9 @@ export default function ProfilesPage() {
           </Button>
         </div>
       </main>
-
-      <BottomNav />
     </div>
+
+    <BottomNav />
+    </>
   );
 }

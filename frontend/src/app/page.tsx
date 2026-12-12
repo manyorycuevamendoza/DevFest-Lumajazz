@@ -175,7 +175,8 @@ export default function HomePage() {
     : "3.2 mg absorbible";
 
   return (
-    <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col">
+    <>
+      <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col">
       {/* Cabecera limpia: saludo + subtítulo sutil del niño activo + Avatar */}
       <header className="bg-light-surface px-5 pt-5 pb-3 flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
@@ -212,14 +213,14 @@ export default function HomePage() {
               <Button
                 key={item.day}
                 type="button"
-                variant={isSelected ? "default" : "ghost"}
+                variant={isSelected ? "tint" : "ghost"}
                 size="sm"
                 aria-current={isSelected ? "date" : undefined}
                 onClick={() => setSelectedDay(item.day)}
                 className={
                   isSelected
-                    ? "min-h-[48px] px-0 py-0 rounded-full flex flex-col items-center justify-center gap-gutter-xs shadow-sm"
-                    : "min-h-[48px] px-0 py-0 rounded-full flex flex-col items-center justify-center gap-gutter-xs text-light-outline hover:text-light-on-surface hover:bg-transparent"
+                    ? "min-h-[48px] px-0 py-0 rounded-full flex flex-col items-center justify-center gap-gutter-xs bg-light-primary-tint border border-light-primary text-light-on-primary-tint shadow-sm hover:bg-light-primary-tint"
+                    : "min-h-[48px] px-0 py-0 rounded-full flex flex-col items-center justify-center gap-gutter-xs text-light-outline hover:text-light-on-surface hover:bg-light-surface-container-high/60"
                 }
               >
                 <span className="font-label text-label-sm">{item.label}</span>
@@ -513,8 +514,9 @@ export default function HomePage() {
           )}
         </section>
       </main>
-
-      <BottomNav />
     </div>
+
+    <BottomNav />
+    </>
   );
 }

@@ -80,7 +80,8 @@ export default function HistoryPage() {
   const aboveGoal = avgDailyNum >= dailyGoalMg;
 
   return (
-    <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col animate-enter">
+    <>
+      <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col">
       {/* Cabecera despejada en 2 líneas: título arriba, Tabs a ancho completo abajo */}
       <header className="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-5 py-4 flex flex-col gap-3">
         <h1 className="font-headline text-headline-md text-light-on-surface">
@@ -102,7 +103,7 @@ export default function HistoryPage() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-5 pt-4 pb-[108px] flex flex-col gap-4">
+      <main className="flex-1 px-5 pt-4 pb-[108px] flex flex-col gap-4 animate-enter">
         {/* Consistencia Semanal */}
         <Card
           aria-labelledby="consistencia-titulo"
@@ -316,8 +317,9 @@ export default function HistoryPage() {
           )}
         </section>
       </main>
-
-      <BottomNav />
     </div>
+
+    <BottomNav />
+    </>
   );
 }

@@ -69,6 +69,20 @@ export interface RecommendationsResponse {
   recipes: RecipeRecommendation[];
 }
 
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function getAuthHeader(): Promise<Record<string, string>> {
   const { auth } = getFirebaseClient();
   if (auth?.currentUser) {
@@ -100,11 +114,15 @@ export async function analyzeFoodPhoto(params: {
   formData.append("scan_mode", params.scanMode || "meal");
 
   try {
-    const res = await fetch(`${API_BASE_URL}/api/analyze-food`, {
-      method: "POST",
-      headers,
-      body: formData,
-    });
+    const res = await fetchWithTimeout(
+      `${API_BASE_URL}/api/analyze-food`,
+      {
+        method: "POST",
+        headers,
+        body: formData,
+      },
+      15000
+    );
 
     if (!res.ok) {
       throw new Error(await res.text());
@@ -144,6 +162,31 @@ export async function analyzeFoodPhoto(params: {
   }
 }
 
+export function createLocalMealRecord(payload: {
+  foods: DetectedFoodItem[];
+  edad_meses: number;
+  meal_type: string;
+  meal_time: string;
+  image_gcs_path?: string | null;
+  photoUrl?: string | null;
+}): MealRecord {
+  const analysis = estimateLocalPlateIron(payload.foods, payload.edad_meses);
+  return {
+    meal_id: `local_${Date.now()}`,
+    meal_date: "2026-12-12",
+    timestamp: `2026-12-12T${payload.meal_time}:00`,
+    meal_time: payload.meal_time,
+    meal_type: payload.meal_type,
+    foods: payload.foods,
+    analysis,
+    conflicts: [],
+    recommendations: analysis.recommendations,
+    score: analysis.score,
+    image_gcs_path: payload.image_gcs_path || null,
+    photoUrl: payload.photoUrl || null,
+  };
+}
+
 export async function calculateMealIron(payload: {
   foods: DetectedFoodItem[];
   edad_meses: number;
@@ -155,21 +198,25 @@ export async function calculateMealIron(payload: {
 }): Promise<MealRecord> {
   try {
     const headers = await getAuthHeader();
-    const res = await fetch(`${API_BASE_URL}/api/calculate-iron`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...headers,
+    const res = await fetchWithTimeout(
+      `${API_BASE_URL}/api/calculate-iron`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify({
+          foods: payload.foods,
+          edad_meses: payload.edad_meses,
+          meal_type: payload.meal_type,
+          meal_time: payload.meal_time,
+          image_gcs_path: payload.image_gcs_path,
+          save: payload.save ?? true,
+        }),
       },
-      body: JSON.stringify({
-        foods: payload.foods,
-        edad_meses: payload.edad_meses,
-        meal_type: payload.meal_type,
-        meal_time: payload.meal_time,
-        image_gcs_path: payload.image_gcs_path,
-        save: payload.save ?? true,
-      }),
-    });
+      3500
+    );
 
     if (!res.ok) {
       throw new Error(await res.text());
@@ -177,21 +224,7 @@ export async function calculateMealIron(payload: {
     const remote: MealRecord = await res.json();
     return { ...remote, photoUrl: payload.photoUrl || null };
   } catch {
-    const analysis = estimateLocalPlateIron(payload.foods, payload.edad_meses);
-    return {
-      meal_id: `local_${Date.now()}`,
-      meal_date: "2026-12-12",
-      timestamp: `2026-12-12T${payload.meal_time}:00`,
-      meal_time: payload.meal_time,
-      meal_type: payload.meal_type,
-      foods: payload.foods,
-      analysis,
-      conflicts: [],
-      recommendations: analysis.recommendations,
-      score: analysis.score,
-      image_gcs_path: payload.image_gcs_path || null,
-      photoUrl: payload.photoUrl || null,
-    };
+    return createLocalMealRecord(payload);
   }
 }
 
@@ -210,9 +243,11 @@ export async function fetchRecipes(params: {
     if (params.appliances?.length) qs.set("appliances", params.appliances.join(","));
     if (params.inventoryNames?.length) qs.set("inventory", params.inventoryNames.join(","));
 
-    const res = await fetch(`${API_BASE_URL}/api/recommendations?${qs.toString()}`, {
-      headers,
-    });
+    const res = await fetchWithTimeout(
+      `${API_BASE_URL}/api/recommendations?${qs.toString()}`,
+      { headers },
+      3000
+    );
     if (!res.ok) return null;
     return res.json();
   } catch {
@@ -223,10 +258,14 @@ export async function fetchRecipes(params: {
 export async function deleteMealRemote(mealId: string): Promise<void> {
   try {
     const headers = await getAuthHeader();
-    await fetch(`${API_BASE_URL}/api/meals/${encodeURIComponent(mealId)}`, {
-      method: "DELETE",
-      headers,
-    });
+    await fetchWithTimeout(
+      `${API_BASE_URL}/api/meals/${encodeURIComponent(mealId)}`,
+      {
+        method: "DELETE",
+        headers,
+      },
+      3000
+    );
   } catch {
     // Eliminado en caché local si backend no responde
   }

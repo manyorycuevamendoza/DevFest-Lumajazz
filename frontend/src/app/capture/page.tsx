@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   analyzeFoodPhoto,
   calculateMealIron,
+  createLocalMealRecord,
   type DetectedFoodItem,
 } from "@/lib/api";
 import {
@@ -171,10 +172,8 @@ export default function CapturePage() {
     setSearchQuery("");
   };
 
-  const handleCalculate = async () => {
+  const handleCalculate = () => {
     if (foods.length === 0) return;
-    setLoadingText("Calculando hierro absorbible...");
-    setLoadingModal(true);
 
     const h24 = Number(mealTime.split(":")[0] || 12);
     const inferredMealType =
@@ -186,25 +185,25 @@ export default function CapturePage() {
         ? "snack"
         : "cena";
 
-    try {
-      const saved = await calculateMealIron({
-        foods,
-        edad_meses: activeChild.ageMonths,
-        meal_type: inferredMealType,
-        meal_time: mealTime,
-        image_gcs_path: imageGcsPath,
-        photoUrl: photoPreview,
-        save: true,
-      });
-      addMealForActiveChild(saved);
-      router.push("/");
-    } finally {
-      setLoadingModal(false);
-    }
+    const payload = {
+      foods,
+      edad_meses: activeChild.ageMonths,
+      meal_type: inferredMealType,
+      meal_time: mealTime,
+      image_gcs_path: imageGcsPath,
+      photoUrl: photoPreview,
+      save: true,
+    };
+
+    const localRecord = createLocalMealRecord(payload);
+    addMealForActiveChild(localRecord);
+    void calculateMealIron(payload);
+    router.push("/");
   };
 
   return (
-    <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col">
+    <>
+      <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col">
       {/* Header: Botón volver + título Registrar comida */}
       <header className="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-5 py-3 flex items-center gap-3">
         <Button
@@ -230,6 +229,7 @@ export default function CapturePage() {
         className="sr-only"
         onChange={(e) => {
           const file = e.target.files?.[0];
+          e.target.value = "";
           if (file) void handlePhotoSelect(file);
         }}
       />
@@ -240,6 +240,7 @@ export default function CapturePage() {
         className="sr-only"
         onChange={(e) => {
           const file = e.target.files?.[0];
+          e.target.value = "";
           if (file) void handlePhotoSelect(file);
         }}
       />
@@ -458,15 +459,16 @@ export default function CapturePage() {
           <Button
             type="button"
             disabled={foods.length === 0 || loadingModal}
-            onClick={() => void handleCalculate()}
+            onClick={handleCalculate}
             className="w-full"
           >
             <span>Calcular hierro absorbible</span>
           </Button>
         </Card>
       </div>
-
-      <BottomNav />
     </div>
+
+    <BottomNav />
+    </>
   );
 }

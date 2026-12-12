@@ -322,10 +322,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignorar localStorage inválido
     }
+    setReady(true);
 
     const { auth, db } = getFirebaseClient();
     if (!auth || !isFirebaseConfigured) {
-      setReady(true);
       return;
     }
 
@@ -349,7 +349,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
-      setReady(true);
     });
 
     return () => unsub();
