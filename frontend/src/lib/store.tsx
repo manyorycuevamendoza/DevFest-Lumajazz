@@ -345,25 +345,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               if (typeof data.onboardingCompleted === "boolean") {
                 setOnboardingCompleted(data.onboardingCompleted);
               }
-              // Cargar datos reales del usuario — reemplaza la data demo
-              setChildrenProfiles(
-                Array.isArray(data.childrenProfiles) && data.childrenProfiles.length
-                  ? data.childrenProfiles
-                  : []
-              );
-              if (data.mealsByChild && typeof data.mealsByChild === "object") {
+              // Cargar datos reales del usuario — con fallback a demo si está vacío
+              const profiles = Array.isArray(data.childrenProfiles) && data.childrenProfiles.length
+                ? data.childrenProfiles
+                : DEFAULT_CHILDREN;
+              setChildrenProfiles(profiles);
+              if (data.mealsByChild && typeof data.mealsByChild === "object" && Object.keys(data.mealsByChild).length > 0) {
                 setMealsByChild(data.mealsByChild as Record<string, MealRecord[]>);
               } else {
-                setMealsByChild({});
+                setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
               }
               if (data.activeChildId) setActiveChildId(data.activeChildId);
-              else if (Array.isArray(data.childrenProfiles) && data.childrenProfiles.length) {
-                setActiveChildId(data.childrenProfiles[0].id);
-              }
+              else setActiveChildId(profiles[0]?.id || "mateo");
             } else {
-              // Usuario nuevo: sin hijos ni comidas
-              setChildrenProfiles([]);
-              setMealsByChild({});
+              // Usuario nuevo: inicializar con datos demo y persistir en Firestore
+              setChildrenProfiles(DEFAULT_CHILDREN);
+              setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+              setActiveChildId("mateo");
+              setOnboardingCompleted(true);
+              void setDoc(
+                doc(db, "users", user.uid),
+                {
+                  caregiverName: user.displayName?.split(" ")[0] || "María",
+                  onboardingCompleted: true,
+                  childrenProfiles: DEFAULT_CHILDREN,
+                  mealsByChild: { mateo: DEFAULT_MATEO_MEALS },
+                  activeChildId: "mateo",
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                },
+                { merge: true }
+              );
             }
           } catch {
             // Usar respaldo local si Firestore no está accesible
