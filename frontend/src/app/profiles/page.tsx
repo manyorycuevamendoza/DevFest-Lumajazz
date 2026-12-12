@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAppState } from "@/lib/store";
 import {
   formatChildAge,
@@ -16,7 +17,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 export default function ProfilesPage() {
-  const { childrenProfiles, activeChild, setActiveChild } = useAppState();
+  const router = useRouter();
+  const { childrenProfiles, activeChild, setActiveChild, logout } =
+    useAppState();
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace("/login");
+  };
 
   return (
     <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col animate-enter">
@@ -98,8 +106,8 @@ export default function ProfilesPage() {
           })}
         </section>
 
-        {/* Botón inferior "+ Agregar hijo" */}
-        <div className="pt-2">
+        {/* Botón inferior "+ Agregar hijo" y "Cerrar sesión" */}
+        <div className="pt-2 flex flex-col gap-gutter-sm">
           <Button
             asChild
             className="w-full shadow-[0_4px_16px_rgba(200,30,30,0.22)] gap-2"
@@ -108,6 +116,17 @@ export default function ProfilesPage() {
               <MaterialIcon name="add" className="text-[20px]" />
               <span>Agregar hijo</span>
             </Link>
+          </Button>
+
+          <Button
+            type="button"
+            variant="destructiveGhost"
+            size="md"
+            onClick={() => void handleLogout()}
+            className="w-full gap-gutter-xs"
+          >
+            <MaterialIcon name="logout" className="text-[18px]" />
+            <span>Cerrar sesión</span>
           </Button>
         </div>
       </main>
