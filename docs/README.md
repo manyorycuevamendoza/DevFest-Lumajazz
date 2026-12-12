@@ -110,6 +110,19 @@ Guion completo para la presentación del proyecto ante el jurado.
 
 ---
 
+### 📁 [08 - Estructura de Carpetas del Proyecto](./08-project-structure.md)
+Estructura *lean* de directorios y archivos para implementar el MVP sin *overengineering*.
+
+**Contenido:**
+- Árbol de carpetas (`backend/`, `frontend/`, configuración Firebase)
+- Responsabilidad de cada archivo
+- Decisiones anti-*overengineering*
+- Orden recomendado de implementación
+
+**Para quién:** Desarrolladores backend y frontend
+
+---
+
 ## Orden de Lectura Sugerido
 
 ### Para Todo el Equipo
