@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isNonEmptyString(val) {
+      return val is string && val.size() > 0 && val.size() <= 200;
+    }
+
+    // Perfil del cuidador, perfil del niño y electrodomésticos disponibles
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'caregiverName',
+          'childName',
+          'ageMonths',
+          'weightKg',
+          'hasSupplement',
+          'appliances',
+          'onboardingCompleted',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Inventario del refrigerador y despensa por usuario
+    match /users/{userId}/inventory/{foodId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'name',
+          'quantity',
+          'unit',
+          'category',
+          'confidence',
+          'isInhibitor',
+          'updatedAt'
+        ])
+        && isNonEmptyString(request.resource.data.name)
+        && request.resource.data.quantity is number
+        && request.resource.data.quantity >= 0;
+    }
+
+    // Registro de comidas y análisis nutricional determinístico
+    match /users/{userId}/meals/{mealId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'meal_id',
+          'timestamp',
+          'meal_time',
+          'meal_type',
+          'foods',
+          'analysis',
+          'conflicts',
+          'recommendations',
+          'score',
+          'image_gcs_path',
+          'createdAt'
+        ])
+        && request.resource.data.foods is list
+        && request.resource.data.score is number;
+    }
+
+    // Recomendaciones guardadas por usuario
+    match /users/{userId}/recommendations/{recId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'title',
+          'iron_absorbable_mg',
+          'estimated_cost_soles',
+          'appliances',
+          'createdAt'
+        ]);
+    }
+
+    // Catálogo oficial de alimentos peruanos (INS) — solo lectura
+    match /foods/{foodId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Denegación por defecto para cualquier otra ruta
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

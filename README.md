@@ -106,3 +106,27 @@ La documentación completa del proyecto IronCoach se encuentra en la carpeta [`/
 - **[Guía de Estilo Frontend](./docs/10-frontend-ascii-style.md)** - Sistema de diseño en ASCII
 
 👉 **[Índice completo de documentación](./docs/README.md)**
+
+---
+
+## 🚀 Ejecución Local y Configuración de `.env`
+
+1. Completa tus valores reales de GCP y Firebase en el archivo [`.env`](./.env) tomando como referencia [`.env.example`](./.env.example).
+2. **Backend (FastAPI + Motor Nutricional + Gemini):**
+   ```bash
+   cd backend
+   python -m venv .venv
+   pip install -r requirements.txt
+   pytest test_nutrition.py -v
+   uvicorn main:app --reload --port 8000
+   ```
+3. **Frontend (Next.js App Router + Static Export):**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Para generar el build estático listo para Firebase Hosting (`frontend/out`):
+   ```bash
+   npm run build
+   ```
