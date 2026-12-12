@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/lib/store";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
@@ -60,22 +61,20 @@ export function LoginView() {
     <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col justify-center px-page-margin py-gutter-xl gap-section">
       {/* Brand Hero */}
       <header className="flex flex-col items-center text-center gap-gutter-md">
-        <div className="w-[64px] h-[64px] rounded-lg bg-light-primary flex items-center justify-center shadow-[0_4px_16px_rgba(200,30,30,0.22)]">
-          <MaterialIcon
-            name="favorite"
-            filled
-            className="text-[32px] text-light-on-primary"
-          />
-        </div>
+        <Image
+          src="/logo.jpeg"
+          alt="HierroPi"
+          width={220}
+          height={88}
+          className="object-contain"
+          priority
+        />
         <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-md text-light-primary tracking-wide">
-            IronCoach
-          </span>
           <h1 className="font-headline text-headline-lg text-light-on-surface text-balance">
             Iniciar sesión o registrarse
           </h1>
           <p className="font-body text-body-lg text-light-outline text-pretty max-w-[300px]">
-            Aprovecha mejor el hierro de cada comida
+            Más hierro hoy, más futuro mañana.
           </p>
         </div>
       </header>

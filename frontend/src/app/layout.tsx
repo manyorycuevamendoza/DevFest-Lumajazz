@@ -3,7 +3,7 @@ import "@/styles/globals.css";
 import { AppProvider } from "@/lib/store";
 
 export const metadata: Metadata = {
-  title: "IronCoach — Nutrición Materno-Infantil",
+  title: "HierroPi — Más hierro hoy, más futuro mañana.",
   description:
     "Asistente nutricional inteligente para maximizar el hierro absorbible y prevenir la anemia infantil en Perú.",
 };
