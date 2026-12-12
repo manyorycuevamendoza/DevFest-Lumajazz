@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
 import { analyzeFoodPhoto, calculateMealIron, type DetectedFoodItem } from "@/lib/api";
 import {
   estimateLocalPlateIron,
@@ -12,9 +13,14 @@ import {
   STITCH_FOOD_CATALOG,
 } from "@/lib/constants";
 import { useAppState } from "@/lib/store";
-import { BottomNav } from "@/components/layout/BottomNav";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { FoodAvatar } from "@/components/food/FoodAvatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const INITIAL_PLATE: DetectedFoodItem[] = [
   {
@@ -186,17 +192,20 @@ export default function CapturePage() {
   };
 
   return (
-    <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col">
-      {/* Header: Botón volver + título Registrar comida */}
-      <header className="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-5 py-3 flex items-center gap-3">
-        <Link
-          href="/"
-          aria-label="Volver al resumen"
-          className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full text-light-on-surface hover:bg-light-surface-container-lowest active:scale-95 transition-transform duration-state-change"
+    <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-background flex flex-col">
+      {/* Header */}
+      <header className="sticky top-0 z-20 bg-background border-b border-border px-5 py-3 flex items-center gap-3">
+        <Button
+          variant="ghost"
+          size="icon"
+          asChild
+          className="size-[44px] rounded-full"
         >
-          <MaterialIcon name="arrow_back" className="text-[22px]" />
-        </Link>
-        <h1 className="font-headline text-title-lg text-light-on-surface">
+          <Link href="/" aria-label="Volver al resumen">
+            <MaterialIcon name="arrow_back" className="text-[22px]" />
+          </Link>
+        </Button>
+        <h1 className="font-headline text-title-lg text-foreground">
           Registrar comida
         </h1>
       </header>
@@ -226,87 +235,93 @@ export default function CapturePage() {
       {/* Main Content */}
       <main className="flex-1 px-5 pt-4 pb-[220px] flex flex-col gap-4">
         {/* ESTADO A — Selección / Captura */}
-        <section className="bg-light-surface-container-lowest rounded-lg p-5 shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-gutter-sm">
-            <button
-              type="button"
-              onClick={() => cameraInputRef.current?.click()}
-              className="min-h-[48px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center gap-gutter-xs hover:bg-light-primary-container active:scale-95 transition-transform duration-state-change"
-            >
-              <MaterialIcon name="photo_camera" className="text-[20px]" />
-              <span>Tomar foto</span>
-            </button>
+        <Card className="rounded-lg shadow-[0_4px_16px_rgba(28,25,23,0.05)]">
+          <CardContent className="p-5 flex flex-col gap-4">
+            <div className="grid grid-cols-2 gap-gutter-sm">
+              <Button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="min-h-[48px] px-gutter-md rounded-full font-label text-label-md gap-gutter-xs active:scale-95"
+              >
+                <MaterialIcon name="photo_camera" className="text-[20px]" />
+                <span>Tomar foto</span>
+              </Button>
 
-            <button
-              type="button"
-              onClick={() => galleryInputRef.current?.click()}
-              className="min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md flex items-center justify-center gap-gutter-xs hover:bg-light-surface-container-high active:scale-95 transition-transform duration-state-change"
-            >
-              <MaterialIcon
-                name="photo_library"
-                className="text-[20px] text-light-outline"
-              />
-              <span>Galería</span>
-            </button>
-          </div>
-
-          <label className="relative flex items-center">
-            <MaterialIcon
-              name="search"
-              className="text-[20px] text-light-outline absolute left-gutter-md pointer-events-none"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar alimento (ej. sangrecita, quinua)..."
-              className="w-full min-h-[44px] pl-10 pr-gutter-md rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
-            />
-          </label>
-
-          {searchSuggestions.length > 0 && (
-            <div className="flex flex-wrap gap-gutter-xs">
-              {searchSuggestions.map((item) => (
-                <button
-                  key={item.food_id}
-                  type="button"
-                  onClick={() => handleAddFromSearch(item.food_id)}
-                  className="inline-flex items-center gap-1 min-h-[36px] px-gutter-md rounded-full bg-light-card-hemo border border-light-error-border/60 font-label text-label-sm text-light-on-surface active:scale-95"
-                >
-                  <MaterialIcon name="add" className="text-[16px] text-light-primary" />
-                  <span>{item.name}</span>
-                </button>
-              ))}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => galleryInputRef.current?.click()}
+                className="min-h-[48px] px-gutter-md rounded-full bg-card font-label text-label-md gap-gutter-xs active:scale-95"
+              >
+                <MaterialIcon
+                  name="photo_library"
+                  className="text-[20px] text-light-outline"
+                />
+                <span>Galería</span>
+              </Button>
             </div>
-          )}
-        </section>
+
+            <div className="relative flex items-center">
+              <MaterialIcon
+                name="search"
+                className="text-[20px] text-light-outline absolute left-gutter-md pointer-events-none"
+              />
+              <Input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar alimento (ej. sangrecita, quinua)..."
+                className="min-h-[44px] pl-10 pr-gutter-md rounded-full bg-background font-body text-body-md"
+              />
+            </div>
+
+            {searchSuggestions.length > 0 && (
+              <div className="flex flex-wrap gap-gutter-xs">
+                {searchSuggestions.map((item) => (
+                  <button
+                    key={item.food_id}
+                    type="button"
+                    onClick={() => handleAddFromSearch(item.food_id)}
+                    className="active:scale-95"
+                  >
+                    <Badge
+                      variant="outline"
+                      className="min-h-[36px] px-gutter-md rounded-full bg-light-card-hemo border-light-error-border/60 font-label text-label-sm gap-1"
+                    >
+                      <MaterialIcon
+                        name="add"
+                        className="text-[16px] text-primary"
+                      />
+                      <span>{item.name}</span>
+                    </Badge>
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* ESTADO C — Confirmación y Edición */}
         <div className="flex flex-col gap-gutter-md">
-          {/* Filtros horizontales */}
-          <div
-            className="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs"
-            role="group"
-            aria-label="Categorías de alimentos"
+          {/* Filtros horizontales con shadcn Tabs */}
+          <Tabs
+            value={selectedCategory}
+            onValueChange={(val) =>
+              setSelectedCategory(val as (typeof CATEGORIES)[number])
+            }
           >
-            {CATEGORIES.map((cat) => {
-              const active = selectedCategory === cat;
-              return (
-                <button
+            <TabsList className="h-auto w-full justify-start bg-transparent p-0 gap-gutter-sm overflow-x-auto pb-gutter-xs">
+              {CATEGORIES.map((cat) => (
+                <TabsTrigger
                   key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`min-h-[44px] px-gutter-lg rounded-full font-label text-label-md shrink-0 active:scale-95 transition-transform ${
-                    active
-                      ? "bg-light-primary text-light-on-primary"
-                      : "bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant"
-                  }`}
+                  value={cat}
+                  className="min-h-[44px] px-gutter-lg rounded-full bg-card text-foreground border border-border font-label text-label-md shrink-0 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary data-[state=active]:shadow-none"
                 >
                   {cat}
-                </button>
-              );
-            })}
-          </div>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
 
           {/* Lista editable */}
           <section
@@ -314,11 +329,13 @@ export default function CapturePage() {
             aria-label="Alimentos seleccionados"
           >
             {filteredFoods.length === 0 ? (
-              <div className="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant text-center">
-                <p className="font-body text-body-md text-light-outline">
-                  No hay alimentos en esta categoría. Busca arriba o cambia de filtro.
-                </p>
-              </div>
+              <Card className="rounded-lg">
+                <CardContent className="p-gutter-lg text-center">
+                  <p className="font-body text-body-md text-light-outline">
+                    No hay alimentos en esta categoría. Busca arriba o cambia de filtro.
+                  </p>
+                </CardContent>
+              </Card>
             ) : (
               filteredFoods.map((food) => {
                 const actualIndex = foods.indexOf(food);
@@ -326,7 +343,7 @@ export default function CapturePage() {
                 const role = getFoodRoleLabel(food);
                 const roleColor =
                   role.tone === "primary"
-                    ? "text-light-primary"
+                    ? "text-primary"
                     : role.tone === "optimal"
                     ? "text-light-optimal"
                     : role.tone === "secondary"
@@ -334,54 +351,63 @@ export default function CapturePage() {
                     : "text-light-outline";
 
                 return (
-                  <article
+                  <Card
                     key={`${food.food_id || food.name}_${actualIndex}`}
-                    className="bg-light-surface-container-lowest rounded-lg p-gutter-md shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex items-center justify-between gap-gutter-sm"
+                    className="rounded-lg shadow-[0_4px_16px_rgba(28,25,23,0.05)]"
                   >
-                    <div className="flex items-center gap-gutter-md min-w-0">
-                      <FoodAvatar
-                        foodName={food.name}
-                        foodId={food.food_id}
-                        category={food.category}
-                        size="sm"
-                      />
-                      <div className="flex flex-col min-w-0">
-                        <h2 className="font-title text-title-md text-light-on-surface truncate">
-                          {food.name}
-                        </h2>
-                        <span
-                          className={`font-label text-label-sm tabular-nums ${roleColor}`}
-                        >
-                          {role.label}
-                        </span>
+                    <CardContent className="p-gutter-md flex items-center justify-between gap-gutter-sm">
+                      <div className="flex items-center gap-gutter-md min-w-0">
+                        <FoodAvatar
+                          foodName={food.name}
+                          foodId={food.food_id}
+                          category={food.category}
+                          size="sm"
+                        />
+                        <div className="flex flex-col min-w-0">
+                          <h2 className="font-title text-title-md text-foreground truncate">
+                            {food.name}
+                          </h2>
+                          <span
+                            className={cn(
+                              "font-label text-label-sm tabular-nums",
+                              roleColor
+                            )}
+                          >
+                            {role.label}
+                          </span>
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-gutter-xs shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => adjustQuantity(actualIndex, -step)}
-                        aria-label={`Disminuir ${food.name}`}
-                        className="w-[44px] h-[44px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:bg-light-surface-container-high active:scale-95 transition-transform"
-                      >
-                        <MaterialIcon name="remove" className="text-[18px]" />
-                      </button>
+                      <div className="flex items-center gap-gutter-xs shrink-0">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          onClick={() => adjustQuantity(actualIndex, -step)}
+                          aria-label={`Disminuir ${food.name}`}
+                          className="size-[44px] rounded-full bg-background active:scale-95"
+                        >
+                          <MaterialIcon name="remove" className="text-[18px]" />
+                        </Button>
 
-                      <span className="min-w-14 text-center font-mono text-mono-md text-light-on-surface tabular-nums">
-                        {qty}
-                        {unit}
-                      </span>
+                        <span className="min-w-14 text-center font-mono text-mono-md text-foreground tabular-nums">
+                          {qty}
+                          {unit}
+                        </span>
 
-                      <button
-                        type="button"
-                        onClick={() => adjustQuantity(actualIndex, step)}
-                        aria-label={`Aumentar ${food.name}`}
-                        className="w-[44px] h-[44px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:bg-light-surface-container-high active:scale-95 transition-transform"
-                      >
-                        <MaterialIcon name="add" className="text-[18px]" />
-                      </button>
-                    </div>
-                  </article>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          onClick={() => adjustQuantity(actualIndex, step)}
+                          aria-label={`Aumentar ${food.name}`}
+                          className="size-[44px] rounded-full bg-background active:scale-95"
+                        >
+                          <MaterialIcon name="add" className="text-[18px]" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
                 );
               })
             )}
@@ -389,63 +415,56 @@ export default function CapturePage() {
         </div>
       </main>
 
-      {/* ESTADO B — Overlay Modal Bloqueante a Pantalla Completa */}
-      {loadingModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="loading-modal-text"
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center px-page-margin"
+      {/* ESTADO B — Dialog Bloqueante shadcn/ui */}
+      <Dialog open={loadingModal}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="max-w-[280px] rounded-lg p-gutter-xl flex flex-col items-center gap-gutter-md text-center [&>button]:hidden"
         >
-          <div className="bg-light-surface-container-lowest rounded-lg p-gutter-xl shadow-[0_8px_32px_rgba(28,25,23,0.18)] border border-light-outline-variant flex flex-col items-center gap-gutter-md w-full max-w-[280px] text-center">
-            <div
-              className="w-[48px] h-[48px] rounded-full border-4 border-light-primary-tint border-t-light-primary animate-spin"
-              aria-hidden="true"
-            />
-            <p
-              id="loading-modal-text"
-              className="font-title text-title-md text-light-on-surface"
-            >
-              {loadingText}
-            </p>
-          </div>
-        </div>
-      )}
+          <div
+            className="size-[48px] rounded-full border-4 border-accent border-t-primary animate-spin"
+            aria-hidden="true"
+          />
+          <DialogTitle className="font-title text-title-md text-foreground">
+            {loadingText}
+          </DialogTitle>
+        </DialogContent>
+      </Dialog>
 
       {/* Barra fija inferior (Estado C) */}
       <div className="fixed bottom-[72px] left-1/2 -translate-x-1/2 w-full max-w-[390px] z-20 px-page-margin pb-gutter-sm">
-        <div className="bg-light-surface-container-lowest rounded-lg p-gutter-md shadow-[0_-4px_20px_rgba(28,25,23,0.08)] border border-light-outline-variant flex flex-col gap-gutter-sm">
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <label className="flex items-center gap-gutter-xs">
-              <MaterialIcon
-                name="schedule"
-                className="text-[16px] text-light-outline"
-              />
-              <input
-                type="time"
-                value={mealTime}
-                onChange={(e) => setMealTime(e.target.value)}
-                aria-label="Hora de consumo"
-                className="min-h-[36px] px-gutter-sm rounded-md bg-light-surface border border-light-outline-variant font-mono text-label-md text-light-on-surface tabular-nums focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none"
-              />
-            </label>
-            <span className="font-mono text-mono-md text-light-primary tabular-nums">
-              {liveEstimate.iron_absorbable_mg.toFixed(1)} mg absorbible
-            </span>
-          </div>
+        <Card className="rounded-lg shadow-[0_-4px_20px_rgba(28,25,23,0.08)]">
+          <CardContent className="p-gutter-md flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <label className="flex items-center gap-gutter-xs">
+                <MaterialIcon
+                  name="schedule"
+                  className="text-[16px] text-light-outline"
+                />
+                <Input
+                  type="time"
+                  value={mealTime}
+                  onChange={(e) => setMealTime(e.target.value)}
+                  aria-label="Hora de consumo"
+                  className="h-[36px] w-auto px-gutter-sm rounded-md bg-background font-mono text-label-md tabular-nums"
+                />
+              </label>
+              <span className="font-mono text-mono-md text-primary tabular-nums">
+                {liveEstimate.iron_absorbable_mg.toFixed(1)} mg absorbible
+              </span>
+            </div>
 
-          <button
-            type="button"
-            disabled={foods.length === 0 || loadingModal}
-            onClick={() => void handleCalculate()}
-            className="w-full inline-flex items-center justify-center min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container active:scale-95 transition-transform duration-state-change disabled:opacity-50"
-          >
-            <span>Calcular hierro absorbible</span>
-          </button>
-        </div>
+            <Button
+              type="button"
+              disabled={foods.length === 0 || loadingModal}
+              onClick={() => void handleCalculate()}
+              className="w-full min-h-[48px] rounded-full font-label text-label-lg active:scale-95"
+            >
+              Calcular hierro absorbible
+            </Button>
+          </CardContent>
+        </Card>
       </div>
-
-      <BottomNav />
     </div>
   );
 }

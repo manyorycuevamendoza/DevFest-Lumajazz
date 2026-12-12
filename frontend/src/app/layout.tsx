@@ -6,6 +6,7 @@ import {
 } from "next/font/google";
 import "@/styles/globals.css";
 import { AppProvider } from "@/lib/store";
+import { BottomNav } from "@/components/layout/BottomNav";
 
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
@@ -47,8 +48,11 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
         />
       </head>
-      <body className="bg-light-surface text-light-on-surface font-body antialiased">
-        <AppProvider>{children}</AppProvider>
+      <body className="bg-background text-foreground font-body antialiased">
+        <AppProvider>
+          {children}
+          <BottomNav />
+        </AppProvider>
       </body>
     </html>
   );

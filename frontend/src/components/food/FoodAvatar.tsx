@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
+import { cn } from "@/lib/utils";
 import { lookupCatalogFood } from "@/lib/constants";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 
 interface FoodAvatarProps {
@@ -19,9 +21,8 @@ export function FoodAvatar({
   category,
   foodId,
   size = "sm",
-  className = "",
+  className,
 }: FoodAvatarProps) {
-  const [failed, setFailed] = useState(false);
   const meta = lookupCatalogFood({ food_id: foodId, name: foodName, category });
   const resolvedSrc = src || meta?.imageUrl;
 
@@ -29,38 +30,29 @@ export function FoodAvatar({
     size === "hero"
       ? "w-full h-[200px] rounded-lg"
       : size === "lg"
-      ? "w-[52px] h-[52px] rounded-full"
+      ? "size-[52px] rounded-full"
       : size === "md"
-      ? "w-[48px] h-[48px] rounded-full"
-      : "w-[44px] h-[44px] rounded-full";
+      ? "size-[48px] rounded-full"
+      : "size-[44px] rounded-full";
 
-  const toneBg =
+  const toneClass =
     meta?.role === "vitamina_c"
       ? "bg-light-card-potenciador text-light-optimal"
       : meta?.role === "lacteo" || category === "lacteo"
       ? "bg-light-card-no-hemo text-light-secondary"
-      : "bg-light-card-hemo text-light-primary";
+      : "bg-light-card-hemo text-primary";
 
-  if (!resolvedSrc || failed) {
-    return (
-      <div
-        className={`${sizeClass} ${toneBg} flex items-center justify-center shrink-0 border border-light-outline-variant ${className}`.trim()}
-        aria-label={foodName}
-      >
+  return (
+    <Avatar className={cn(sizeClass, "shrink-0", className)}>
+      {resolvedSrc && (
+        <AvatarImage src={resolvedSrc} alt={foodName} className="object-cover" />
+      )}
+      <AvatarFallback className={cn(toneClass, size === "hero" && "rounded-lg")}>
         <MaterialIcon
           name={meta?.iconName || "restaurant"}
           className={size === "hero" ? "text-[48px]" : "text-[22px]"}
         />
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={resolvedSrc}
-      alt={foodName}
-      onError={() => setFailed(true)}
-      className={`${sizeClass} object-cover shrink-0 ${className}`.trim()}
-    />
+      </AvatarFallback>
+    </Avatar>
   );
 }
