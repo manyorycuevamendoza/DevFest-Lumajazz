@@ -29,6 +29,8 @@ export interface ConflictItem {
 
 export interface MealRecord {
   meal_id: string;
+  meal_date?: string;
+  display_title?: string;
   timestamp: string;
   meal_time: string;
   meal_type: string;
@@ -178,7 +180,8 @@ export async function calculateMealIron(payload: {
     const analysis = estimateLocalPlateIron(payload.foods, payload.edad_meses);
     return {
       meal_id: `local_${Date.now()}`,
-      timestamp: `${new Date().toISOString().slice(0, 10)}T${payload.meal_time}:00`,
+      meal_date: "2026-12-12",
+      timestamp: `2026-12-12T${payload.meal_time}:00`,
       meal_time: payload.meal_time,
       meal_type: payload.meal_type,
       foods: payload.foods,

@@ -9,9 +9,13 @@ import {
   formatTime12h,
   getFoodUnitAndQty,
   lookupCatalogFood,
+  normalizeFoodKey,
 } from "@/lib/constants";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { FoodAvatar } from "@/components/food/FoodAvatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 function MealDetailContent() {
   const searchParams = useSearchParams();
@@ -26,13 +30,16 @@ function MealDetailContent() {
     return (
       <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col animate-enter">
         <header className="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-5 py-3 flex items-center gap-3">
-          <Link
-            href="/history"
-            aria-label="Volver al historial"
-            className="inline-flex items-center justify-center w-[44px] h-[44px] -ml-2 rounded-full text-light-on-surface hover:bg-light-surface-container-lowest"
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="-ml-2 hover:bg-light-surface-container-lowest"
           >
-            <MaterialIcon name="arrow_back" className="text-[22px]" />
-          </Link>
+            <Link href="/history" aria-label="Volver al historial">
+              <MaterialIcon name="arrow_back" className="text-[22px]" />
+            </Link>
+          </Button>
           <h1 className="font-headline text-title-lg text-light-on-surface">
             Detalle de comida
           </h1>
@@ -41,12 +48,9 @@ function MealDetailContent() {
           <p className="font-body text-body-md text-light-outline">
             No encontramos esta comida en el historial.
           </p>
-          <Link
-            href="/history"
-            className="px-6 min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center"
-          >
-            Volver al historial
-          </Link>
+          <Button asChild>
+            <Link href="/history">Volver al historial</Link>
+          </Button>
         </main>
       </div>
     );
@@ -68,27 +72,27 @@ function MealDetailContent() {
       {/* Cabecera: Botón volver + título Detalle de comida + Badge */}
       <header className="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-5 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <Link
-            href="/history"
-            aria-label="Volver al historial"
-            className="inline-flex items-center justify-center w-[44px] h-[44px] -ml-2 rounded-full text-light-on-surface hover:bg-light-surface-container-lowest active:scale-95 transition-transform duration-state-change shrink-0"
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="-ml-2 hover:bg-light-surface-container-lowest shrink-0"
           >
-            <MaterialIcon name="arrow_back" className="text-[22px]" />
-          </Link>
+            <Link href="/history" aria-label="Volver al historial">
+              <MaterialIcon name="arrow_back" className="text-[22px]" />
+            </Link>
+          </Button>
           <h1 className="font-headline text-title-lg text-light-on-surface">
             Detalle de comida
           </h1>
         </div>
 
-        <span
-          className={`px-3 py-1 rounded-full font-label text-label-sm shrink-0 ${
-            isConflict
-              ? "bg-light-error-container text-light-on-error-container"
-              : "bg-light-optimal-tint text-light-on-optimal-tint"
-          }`}
+        <Badge
+          variant={isConflict ? "error" : "optimal"}
+          className="px-3 py-1 shrink-0"
         >
           {isConflict ? "Conflicto" : "Óptimo"}
-        </span>
+        </Badge>
       </header>
 
       {/* Main Content (solo lectura, sin barra inferior, sin botones de editar/eliminar) */}
@@ -114,10 +118,8 @@ function MealDetailContent() {
                 {formatTime12h(meal.meal_time)}
               </span>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant">
-              <span className="font-label text-label-sm text-light-on-surface-variant">
-                Puntaje
-              </span>
+            <Badge variant="outline" className="gap-1.5">
+              <span className="text-light-on-surface-variant">Puntaje</span>
               <span
                 className={`font-mono text-mono-md tabular-nums ${
                   isConflict ? "text-light-error" : "text-light-optimal"
@@ -125,15 +127,12 @@ function MealDetailContent() {
               >
                 {meal.score}/100
               </span>
-            </div>
+            </Badge>
           </div>
         </section>
 
         {/* Resumen de absorción (Card de 3 columnas) */}
-        <section
-          aria-label="Resumen de absorción"
-          className="bg-light-surface-container-lowest rounded-lg p-4 shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant"
-        >
+        <Card aria-label="Resumen de absorción" className="p-4">
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="flex flex-col gap-1">
               <span className="font-label text-label-sm text-light-on-surface-variant">
@@ -160,12 +159,12 @@ function MealDetailContent() {
               </span>
             </div>
           </div>
-        </section>
+        </Card>
 
         {/* Alimentos del plato */}
-        <section
+        <Card
           aria-labelledby="alimentos-titulo"
-          className="bg-light-surface-container-lowest rounded-lg p-5 shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col gap-3"
+          className="p-5 flex flex-col gap-3"
         >
           <h2
             id="alimentos-titulo"
@@ -182,9 +181,15 @@ function MealDetailContent() {
               const isInhibitor =
                 meta?.role === "lacteo" || food.category === "lacteo";
               const isHemo = meta?.iron_type === "hemo";
+              const sourceMatch = meal.analysis.iron_sources.find(
+                (s) =>
+                  normalizeFoodKey(s.food) === normalizeFoodKey(food.name) ||
+                  normalizeFoodKey(s.food) ===
+                    normalizeFoodKey(meta?.name || "")
+              );
               const totalIron = (
-                ((meta?.iron_mg_100g ?? 0.4) * qty) /
-                100
+                sourceMatch?.iron_mg ??
+                ((meta?.iron_mg_100g ?? 0.4) * qty) / 100
               ).toFixed(1);
 
               return (
@@ -219,13 +224,13 @@ function MealDetailContent() {
                   </div>
 
                   {isVitC ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-light-optimal-tint text-light-on-optimal-tint font-label text-label-sm shrink-0">
+                    <Badge variant="optimal" className="px-2.5 py-0.5 shrink-0">
                       Activo
-                    </span>
+                    </Badge>
                   ) : isInhibitor ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm shrink-0">
+                    <Badge variant="error" className="px-2.5 py-0.5 shrink-0">
                       Reduce
-                    </span>
+                    </Badge>
                   ) : (
                     <span className="font-mono text-mono-md text-light-on-surface tabular-nums shrink-0">
                       {totalIron} mg
@@ -235,35 +240,35 @@ function MealDetailContent() {
               );
             })}
           </div>
-        </section>
+        </Card>
 
         {/* Biodisponibilidad y recomendación */}
         {primaryEnhancer ? (
-          <section
+          <Card
             aria-labelledby="biodisponibilidad-titulo"
-            className="bg-light-card-potenciador rounded-lg p-5 border border-light-optimal/25 flex flex-col gap-2.5"
+            className="bg-light-card-potenciador p-5 border-light-optimal/25 shadow-none flex flex-col gap-2.5"
           >
             <h2 id="biodisponibilidad-titulo" className="sr-only">
               Biodisponibilidad y recomendación
             </h2>
-            <div className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-light-optimal-tint text-light-on-optimal-tint">
+            <Badge variant="optimal" className="gap-1.5 self-start px-3 py-1">
               <MaterialIcon
                 name="check_circle"
                 filled
                 className="text-[16px]"
               />
-              <span className="font-label text-label-sm">
+              <span>
                 Potenciador: {primaryEnhancer.source} — {primaryEnhancer.effect}
               </span>
-            </div>
+            </Badge>
             <p className="font-body text-body-md text-light-on-surface text-pretty">
               {primaryRecommendation}
             </p>
-          </section>
+          </Card>
         ) : (
-          <section
+          <Card
             aria-labelledby="biodisponibilidad-titulo"
-            className={`rounded-lg p-5 border flex flex-col gap-2.5 ${
+            className={`p-5 shadow-none flex flex-col gap-2.5 ${
               isConflict
                 ? "bg-light-error-container border-light-error-border"
                 : "bg-light-card-hemo border-light-outline-variant"
@@ -272,11 +277,12 @@ function MealDetailContent() {
             <h2 id="biodisponibilidad-titulo" className="sr-only">
               Biodisponibilidad y recomendación
             </h2>
-            <div
-              className={`inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full ${
+            <Badge
+              variant={isConflict ? "outline" : "primaryTint"}
+              className={`gap-1.5 self-start px-3 py-1 ${
                 isConflict
-                  ? "bg-light-surface-container-lowest text-light-on-error-container"
-                  : "bg-light-primary-tint text-light-on-primary-tint"
+                  ? "border-none text-light-on-error-container"
+                  : ""
               }`}
             >
               <MaterialIcon
@@ -284,16 +290,16 @@ function MealDetailContent() {
                 filled
                 className="text-[16px]"
               />
-              <span className="font-label text-label-sm">
+              <span>
                 {isConflict
                   ? "Separar al menos 3 horas de comidas con hierro"
                   : "Sugerencia práctica"}
               </span>
-            </div>
+            </Badge>
             <p className="font-body text-body-md text-light-on-surface text-pretty">
               {primaryRecommendation}
             </p>
-          </section>
+          </Card>
         )}
       </main>
     </div>

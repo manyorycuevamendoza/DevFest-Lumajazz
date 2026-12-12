@@ -20,7 +20,9 @@ import {
 } from "./api";
 import {
   DEFAULT_PLATE_HERO_IMAGE,
+  DEFAULT_SUGGESTION_IMAGE,
   getChildDailyGoalMg,
+  normalizeFoodKey,
 } from "./constants";
 
 export interface ChildProfileItem {
@@ -40,6 +42,7 @@ interface AppContextValue {
   childrenProfiles: ChildProfileItem[];
   activeChild: ChildProfileItem;
   activeChildMeals: MealRecord[];
+  todayMeals: MealRecord[];
   activeChildConflicts: TimelineConflictView[];
   dailyGoalMg: number;
   dailyAbsorbableMg: number;
@@ -62,7 +65,7 @@ interface AppContextValue {
   removeMealForActiveChild: (mealId: string) => Promise<void>;
 }
 
-const STORAGE_KEY = "ironcoach_stitch_v2";
+const STORAGE_KEY = "ironcoach_stitch_v3";
 
 const DEFAULT_CHILDREN: ChildProfileItem[] = [
   {
@@ -98,6 +101,8 @@ const DEFAULT_CHILDREN: ChildProfileItem[] = [
 const DEFAULT_MATEO_MEALS: MealRecord[] = [
   {
     meal_id: "demo_almuerzo_1230",
+    meal_date: "2026-12-12",
+    display_title: "Hígado de pollo + naranja",
     timestamp: "2026-12-12T12:30:00",
     meal_time: "12:30",
     meal_type: "almuerzo",
@@ -173,6 +178,8 @@ const DEFAULT_MATEO_MEALS: MealRecord[] = [
   },
   {
     meal_id: "demo_snack_1400",
+    meal_date: "2026-12-12",
+    display_title: "Yogurt natural",
     timestamp: "2026-12-12T14:00:00",
     meal_time: "14:00",
     meal_type: "snack",
@@ -213,6 +220,70 @@ const DEFAULT_MATEO_MEALS: MealRecord[] = [
       "Espera al menos 3 horas después del almuerzo con hierro antes de dar lácteos.",
     ],
     score: 40,
+  },
+  {
+    meal_id: "demo_desayuno_0830",
+    meal_date: "2026-12-11",
+    display_title: "Sangrecita con papa",
+    timestamp: "2026-12-11T08:30:00",
+    meal_time: "08:30",
+    meal_type: "desayuno",
+    photoUrl: DEFAULT_SUGGESTION_IMAGE,
+    foods: [
+      {
+        food_id: "sangrecita",
+        name: "Sangre de pollo cocida",
+        quantity_grams: 20,
+        confidence: 0.96,
+        category: "carne",
+      },
+      {
+        food_id: "papa",
+        name: "Papa amarilla sancochada",
+        quantity_grams: 100,
+        confidence: 0.92,
+        category: "vegetal",
+      },
+    ],
+    analysis: {
+      iron_total_mg: 6.4,
+      iron_absorbable_mg: 1.8,
+      baseline_absorbable_mg: 1.8,
+      enhancer_gain_mg: 0,
+      absorption_rate: 0.28,
+      daily_target_mg: 1.5,
+      daily_coverage_pct: 120,
+      estimated_cost_soles: 1.2,
+      enhancers: [],
+      inhibitors: [],
+      iron_sources: [
+        {
+          food: "Sangre de pollo cocida",
+          quantity: 20,
+          unit: "g",
+          iron_mg: 5.9,
+          iron_absorbable_mg: 1.77,
+          type: "hemo",
+        },
+        {
+          food: "Papa amarilla sancochada",
+          quantity: 100,
+          unit: "g",
+          iron_mg: 0.5,
+          iron_absorbable_mg: 0.03,
+          type: "no_hemo",
+        },
+      ],
+      recommendations: [
+        "Buena fuente de hierro hemo de alta absorción para iniciar el día.",
+      ],
+      score: 92,
+    },
+    conflicts: [],
+    recommendations: [
+      "Buena fuente de hierro hemo de alta absorción para iniciar el día.",
+    ],
+    score: 92,
   },
 ];
 
@@ -371,6 +442,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     child: Omit<ChildProfileItem, "id">,
     setAsActive = true
   ): ChildProfileItem => {
+    const normFirst = normalizeFoodKey(child.firstName);
+    const normLast = normalizeFoodKey(child.lastName);
+    const existing = childrenProfiles.find(
+      (c) =>
+        normalizeFoodKey(c.firstName) === normFirst &&
+        normalizeFoodKey(c.lastName) === normLast
+    );
+    if (existing) {
+      const updated: ChildProfileItem = { ...existing, ...child };
+      setChildrenProfiles((prev) =>
+        prev.map((c) => (c.id === existing.id ? updated : c))
+      );
+      if (setAsActive) {
+        setActiveChildId(existing.id);
+      }
+      return updated;
+    }
+
     const newItem: ChildProfileItem = {
       ...child,
       id: `child_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -399,9 +488,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addMealForActiveChild = (meal: MealRecord) => {
+    const normalizedMeal: MealRecord = {
+      ...meal,
+      meal_date: meal.meal_date || "2026-12-12",
+    };
     setMealsByChild((prev) => ({
       ...prev,
-      [activeChildId]: [meal, ...(prev[activeChildId] || [])],
+      [activeChildId]: [normalizedMeal, ...(prev[activeChildId] || [])],
     }));
   };
 
@@ -426,9 +519,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [mealsByChild, activeChild.id]
   );
 
-  const activeChildConflicts = useMemo(
-    () => detectChildMealConflicts(activeChildMeals),
+  const todayMeals = useMemo(
+    () =>
+      activeChildMeals.filter(
+        (m) => !m.meal_date || m.meal_date === "2026-12-12"
+      ),
     [activeChildMeals]
+  );
+
+  const activeChildConflicts = useMemo(
+    () => detectChildMealConflicts(todayMeals),
+    [todayMeals]
   );
 
   const dailyGoalMg = getChildDailyGoalMg(activeChild.ageMonths);
@@ -440,7 +541,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     let noHemo = 0;
     let vitC = false;
 
-    for (const m of activeChildMeals) {
+    for (const m of todayMeals) {
       absorbable += Number(m.analysis?.iron_absorbable_mg || 0);
       total += Number(m.analysis?.iron_total_mg || 0);
       if ((m.analysis?.enhancers || []).some((e) => e.type === "vitamin_c")) {
@@ -461,7 +562,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       dailyNoHemoMg: Number(noHemo.toFixed(1)),
       hasVitaminCActive: vitC,
     };
-  }, [activeChildMeals]);
+  }, [todayMeals]);
 
   return (
     <AppContext.Provider
@@ -474,6 +575,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         childrenProfiles,
         activeChild,
         activeChildMeals,
+        todayMeals,
         activeChildConflicts,
         dailyGoalMg,
         ...metrics,

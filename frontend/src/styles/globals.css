@@ -2,6 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --background: 24 29% 97%;
+    --foreground: 20 14% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 20 14% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 14% 10%;
+    --primary: 0 74% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 32 90% 37%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 27 28% 94%;
+    --muted-foreground: 24 6% 33%;
+    --accent: 27 28% 94%;
+    --accent-foreground: 20 14% 10%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 24 25% 92%;
+    --input: 24 25% 92%;
+    --ring: 0 74% 45%;
+    --radius: 1rem;
+  }
+
+  body {
+    @apply bg-light-surface text-light-on-surface font-body antialiased;
+  }
+}
+
 .material-symbols-outlined,
 .material-symbols-rounded,
 .material-symbols-sharp,

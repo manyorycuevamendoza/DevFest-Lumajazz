@@ -2,7 +2,9 @@
 
 import React, { useState } from "react";
 import { lookupCatalogFood } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface FoodAvatarProps {
   src?: string | null;
@@ -41,26 +43,53 @@ export function FoodAvatar({
       ? "bg-light-card-no-hemo text-light-secondary"
       : "bg-light-card-hemo text-light-primary";
 
-  if (!resolvedSrc || failed) {
+  if (size === "hero") {
+    if (!resolvedSrc || failed) {
+      return (
+        <div
+          className={cn(
+            sizeClass,
+            toneBg,
+            "flex items-center justify-center shrink-0 border border-light-outline-variant",
+            className
+          )}
+          aria-label={foodName}
+        >
+          <MaterialIcon
+            name={meta?.iconName || "restaurant"}
+            className="text-[48px]"
+          />
+        </div>
+      );
+    }
+
     return (
-      <div
-        className={`${sizeClass} ${toneBg} flex items-center justify-center shrink-0 border border-light-outline-variant ${className}`.trim()}
-        aria-label={foodName}
-      >
-        <MaterialIcon
-          name={meta?.iconName || "restaurant"}
-          className={size === "hero" ? "text-[48px]" : "text-[22px]"}
-        />
-      </div>
+      <img
+        src={resolvedSrc}
+        alt={foodName}
+        onError={() => setFailed(true)}
+        className={cn(sizeClass, "object-cover shrink-0", className)}
+      />
     );
   }
 
   return (
-    <img
-      src={resolvedSrc}
-      alt={foodName}
-      onError={() => setFailed(true)}
-      className={`${sizeClass} object-cover shrink-0 ${className}`.trim()}
-    />
+    <Avatar className={cn(sizeClass, "shrink-0", className)}>
+      {resolvedSrc && (
+        <AvatarImage
+          src={resolvedSrc}
+          alt={foodName}
+          className="object-cover"
+        />
+      )}
+      <AvatarFallback
+        className={cn(toneBg, "border border-light-outline-variant")}
+      >
+        <MaterialIcon
+          name={meta?.iconName || "restaurant"}
+          className="text-[22px]"
+        />
+      </AvatarFallback>
+    </Avatar>
   );
 }

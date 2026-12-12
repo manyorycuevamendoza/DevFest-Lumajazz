@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 const config: Config = {
   darkMode: "class",
@@ -6,6 +7,39 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        background: "hsl(var(--background))",
+        foreground: "hsl(var(--foreground))",
+        card: {
+          DEFAULT: "hsl(var(--card))",
+          foreground: "hsl(var(--card-foreground))",
+        },
+        popover: {
+          DEFAULT: "hsl(var(--popover))",
+          foreground: "hsl(var(--popover-foreground))",
+        },
+        primary: {
+          DEFAULT: "hsl(var(--primary))",
+          foreground: "hsl(var(--primary-foreground))",
+        },
+        secondary: {
+          DEFAULT: "hsl(var(--secondary))",
+          foreground: "hsl(var(--secondary-foreground))",
+        },
+        muted: {
+          DEFAULT: "hsl(var(--muted))",
+          foreground: "hsl(var(--muted-foreground))",
+        },
+        accent: {
+          DEFAULT: "hsl(var(--accent))",
+          foreground: "hsl(var(--accent-foreground))",
+        },
+        destructive: {
+          DEFAULT: "hsl(var(--destructive))",
+          foreground: "hsl(var(--destructive-foreground))",
+        },
+        border: "hsl(var(--border))",
+        input: "hsl(var(--input))",
+        ring: "hsl(var(--ring))",
         "light-primary": "#C81E1E",
         "light-on-primary": "#FFFFFF",
         "light-primary-container": "#991B1B",
@@ -70,12 +104,12 @@ const config: Config = {
         "page-margin": "16px",
       },
       fontFamily: {
-        display: ["var(--font-instrument)", '"Instrument Sans"', "sans-serif"],
-        headline: ["var(--font-instrument)", '"Instrument Sans"', "sans-serif"],
-        title: ["var(--font-jakarta)", '"Plus Jakarta Sans"', "sans-serif"],
-        body: ["var(--font-jakarta)", '"Plus Jakarta Sans"', "sans-serif"],
-        label: ["var(--font-jakarta)", '"Plus Jakarta Sans"', "sans-serif"],
-        mono: ["var(--font-spline-mono)", '"Spline Sans Mono"', "monospace"],
+        display: ['"Instrument Sans"', "sans-serif"],
+        headline: ['"Instrument Sans"', "sans-serif"],
+        title: ['"Plus Jakarta Sans"', "sans-serif"],
+        body: ['"Plus Jakarta Sans"', "sans-serif"],
+        label: ['"Plus Jakarta Sans"', "sans-serif"],
+        mono: ['"Spline Sans Mono"', "monospace"],
       },
       fontSize: {
         "display-lg": [
@@ -131,13 +165,17 @@ const config: Config = {
         "state-change": "100ms",
         "surface-enter": "220ms",
       },
+      transitionDelay: {
+        "state-change": "0ms",
+        "surface-enter": "0ms",
+      },
       transitionTimingFunction: {
         "state-change": "ease-out",
         "surface-enter": "cubic-bezier(0.2, 0, 0, 1)",
       },
     },
   },
-  plugins: [],
+  plugins: [tailwindcssAnimate],
 };
 
 export default config;

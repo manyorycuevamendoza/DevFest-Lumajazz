@@ -3,7 +3,11 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { analyzeFoodPhoto, calculateMealIron, type DetectedFoodItem } from "@/lib/api";
+import {
+  analyzeFoodPhoto,
+  calculateMealIron,
+  type DetectedFoodItem,
+} from "@/lib/api";
 import {
   estimateLocalPlateIron,
   getFoodRoleLabel,
@@ -15,6 +19,14 @@ import { useAppState } from "@/lib/store";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { FoodAvatar } from "@/components/food/FoodAvatar";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const INITIAL_PLATE: DetectedFoodItem[] = [
   {
@@ -40,7 +52,13 @@ const INITIAL_PLATE: DetectedFoodItem[] = [
   },
 ];
 
-const CATEGORIES = ["Todos", "Hemo", "Vegetal", "Vitamina C", "Lácteos"] as const;
+const CATEGORIES = [
+  "Todos",
+  "Hemo",
+  "Vegetal",
+  "Vitamina C",
+  "Lácteos",
+] as const;
 
 export default function CapturePage() {
   const router = useRouter();
@@ -189,13 +207,16 @@ export default function CapturePage() {
     <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col">
       {/* Header: Botón volver + título Registrar comida */}
       <header className="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-5 py-3 flex items-center gap-3">
-        <Link
-          href="/"
-          aria-label="Volver al resumen"
-          className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full text-light-on-surface hover:bg-light-surface-container-lowest active:scale-95 transition-transform duration-state-change"
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="hover:bg-light-surface-container-lowest"
         >
-          <MaterialIcon name="arrow_back" className="text-[22px]" />
-        </Link>
+          <Link href="/" aria-label="Volver al resumen">
+            <MaterialIcon name="arrow_back" className="text-[22px]" />
+          </Link>
+        </Button>
         <h1 className="font-headline text-title-lg text-light-on-surface">
           Registrar comida
         </h1>
@@ -226,28 +247,29 @@ export default function CapturePage() {
       {/* Main Content */}
       <main className="flex-1 px-5 pt-4 pb-[220px] flex flex-col gap-4">
         {/* ESTADO A — Selección / Captura */}
-        <section className="bg-light-surface-container-lowest rounded-lg p-5 shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col gap-4">
+        <Card className="p-5 flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-gutter-sm">
-            <button
+            <Button
               type="button"
               onClick={() => cameraInputRef.current?.click()}
-              className="min-h-[48px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center gap-gutter-xs hover:bg-light-primary-container active:scale-95 transition-transform duration-state-change"
+              className="px-gutter-md py-0 text-label-md gap-gutter-xs"
             >
               <MaterialIcon name="photo_camera" className="text-[20px]" />
               <span>Tomar foto</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => galleryInputRef.current?.click()}
-              className="min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md flex items-center justify-center gap-gutter-xs hover:bg-light-surface-container-high active:scale-95 transition-transform duration-state-change"
+              className="px-gutter-md py-0 text-label-md gap-gutter-xs"
             >
               <MaterialIcon
                 name="photo_library"
                 className="text-[20px] text-light-outline"
               />
               <span>Galería</span>
-            </button>
+            </Button>
           </div>
 
           <label className="relative flex items-center">
@@ -255,31 +277,36 @@ export default function CapturePage() {
               name="search"
               className="text-[20px] text-light-outline absolute left-gutter-md pointer-events-none"
             />
-            <input
+            <Input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar alimento (ej. sangrecita, quinua)..."
-              className="w-full min-h-[44px] pl-10 pr-gutter-md rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+              className="min-h-[44px] pl-10 pr-gutter-md rounded-full"
             />
           </label>
 
           {searchSuggestions.length > 0 && (
             <div className="flex flex-wrap gap-gutter-xs">
               {searchSuggestions.map((item) => (
-                <button
+                <Button
                   key={item.food_id}
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => handleAddFromSearch(item.food_id)}
-                  className="inline-flex items-center gap-1 min-h-[36px] px-gutter-md rounded-full bg-light-card-hemo border border-light-error-border/60 font-label text-label-sm text-light-on-surface active:scale-95"
+                  className="bg-light-card-hemo border-light-error-border/60 gap-1"
                 >
-                  <MaterialIcon name="add" className="text-[16px] text-light-primary" />
+                  <MaterialIcon
+                    name="add"
+                    className="text-[16px] text-light-primary"
+                  />
                   <span>{item.name}</span>
-                </button>
+                </Button>
               ))}
             </div>
           )}
-        </section>
+        </Card>
 
         {/* ESTADO C — Confirmación y Edición */}
         <div className="flex flex-col gap-gutter-md">
@@ -292,18 +319,16 @@ export default function CapturePage() {
             {CATEGORIES.map((cat) => {
               const active = selectedCategory === cat;
               return (
-                <button
+                <Button
                   key={cat}
                   type="button"
+                  variant={active ? "default" : "outline"}
+                  size="md"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`min-h-[44px] px-gutter-lg rounded-full font-label text-label-md shrink-0 active:scale-95 transition-transform ${
-                    active
-                      ? "bg-light-primary text-light-on-primary"
-                      : "bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant"
-                  }`}
+                  className="px-gutter-lg shrink-0"
                 >
                   {cat}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -314,11 +339,11 @@ export default function CapturePage() {
             aria-label="Alimentos seleccionados"
           >
             {filteredFoods.length === 0 ? (
-              <div className="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant text-center">
+              <Card className="p-gutter-lg text-center">
                 <p className="font-body text-body-md text-light-outline">
                   No hay alimentos en esta categoría. Busca arriba o cambia de filtro.
                 </p>
-              </div>
+              </Card>
             ) : (
               filteredFoods.map((food) => {
                 const actualIndex = foods.indexOf(food);
@@ -334,9 +359,9 @@ export default function CapturePage() {
                     : "text-light-outline";
 
                 return (
-                  <article
+                  <Card
                     key={`${food.food_id || food.name}_${actualIndex}`}
-                    className="bg-light-surface-container-lowest rounded-lg p-gutter-md shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex items-center justify-between gap-gutter-sm"
+                    className="p-gutter-md flex items-center justify-between gap-gutter-sm"
                   >
                     <div className="flex items-center gap-gutter-md min-w-0">
                       <FoodAvatar
@@ -358,30 +383,34 @@ export default function CapturePage() {
                     </div>
 
                     <div className="flex items-center gap-gutter-xs shrink-0">
-                      <button
+                      <Button
                         type="button"
+                        variant="surface"
+                        size="icon"
                         onClick={() => adjustQuantity(actualIndex, -step)}
                         aria-label={`Disminuir ${food.name}`}
-                        className="w-[44px] h-[44px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:bg-light-surface-container-high active:scale-95 transition-transform"
+                        className="rounded-full"
                       >
                         <MaterialIcon name="remove" className="text-[18px]" />
-                      </button>
+                      </Button>
 
                       <span className="min-w-14 text-center font-mono text-mono-md text-light-on-surface tabular-nums">
                         {qty}
                         {unit}
                       </span>
 
-                      <button
+                      <Button
                         type="button"
+                        variant="surface"
+                        size="icon"
                         onClick={() => adjustQuantity(actualIndex, step)}
                         aria-label={`Aumentar ${food.name}`}
-                        className="w-[44px] h-[44px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:bg-light-surface-container-high active:scale-95 transition-transform"
+                        className="rounded-full"
                       >
                         <MaterialIcon name="add" className="text-[18px]" />
-                      </button>
+                      </Button>
                     </div>
-                  </article>
+                  </Card>
                 );
               })
             )}
@@ -390,31 +419,23 @@ export default function CapturePage() {
       </main>
 
       {/* ESTADO B — Overlay Modal Bloqueante a Pantalla Completa */}
-      {loadingModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="loading-modal-text"
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center px-page-margin"
+      <Dialog open={loadingModal}>
+        <DialogContent
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          className="flex flex-col items-center gap-gutter-md text-center"
         >
-          <div className="bg-light-surface-container-lowest rounded-lg p-gutter-xl shadow-[0_8px_32px_rgba(28,25,23,0.18)] border border-light-outline-variant flex flex-col items-center gap-gutter-md w-full max-w-[280px] text-center">
-            <div
-              className="w-[48px] h-[48px] rounded-full border-4 border-light-primary-tint border-t-light-primary animate-spin"
-              aria-hidden="true"
-            />
-            <p
-              id="loading-modal-text"
-              className="font-title text-title-md text-light-on-surface"
-            >
-              {loadingText}
-            </p>
-          </div>
-        </div>
-      )}
+          <div
+            className="w-[48px] h-[48px] rounded-full border-4 border-light-primary-tint border-t-light-primary animate-spin"
+            aria-hidden="true"
+          />
+          <DialogTitle id="loading-modal-text">{loadingText}</DialogTitle>
+        </DialogContent>
+      </Dialog>
 
       {/* Barra fija inferior (Estado C) */}
       <div className="fixed bottom-[72px] left-1/2 -translate-x-1/2 w-full max-w-[390px] z-20 px-page-margin pb-gutter-sm">
-        <div className="bg-light-surface-container-lowest rounded-lg p-gutter-md shadow-[0_-4px_20px_rgba(28,25,23,0.08)] border border-light-outline-variant flex flex-col gap-gutter-sm">
+        <Card className="p-gutter-md shadow-[0_-4px_20px_rgba(28,25,23,0.08)] flex flex-col gap-gutter-sm">
           <div className="flex items-center justify-between gap-gutter-sm">
             <label className="flex items-center gap-gutter-xs">
               <MaterialIcon
@@ -434,15 +455,15 @@ export default function CapturePage() {
             </span>
           </div>
 
-          <button
+          <Button
             type="button"
             disabled={foods.length === 0 || loadingModal}
             onClick={() => void handleCalculate()}
-            className="w-full inline-flex items-center justify-center min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container active:scale-95 transition-transform duration-state-change disabled:opacity-50"
+            className="w-full"
           >
             <span>Calcular hierro absorbible</span>
-          </button>
-        </div>
+          </Button>
+        </Card>
       </div>
 
       <BottomNav />

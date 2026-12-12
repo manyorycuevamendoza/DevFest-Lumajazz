@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IronCoach — Historial y Progreso</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#C81E1E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#991B1B',
+        'light-on-primary-container': '#FFFFFF',
+        'light-primary-tint': '#FEF2F2',
+        'light-on-primary-tint': '#991B1B',
+        'light-optimal': '#2E7D32',
+        'light-on-optimal': '#FFFFFF',
+        'light-optimal-bar': '#388E3C',
+        'light-optimal-tint': '#ECFDF5',
+        'light-on-optimal-tint': '#1B5E20',
+        'light-secondary': '#B45309',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-accent': '#D97706',
+        'light-secondary-container': '#FFFBEB',
+        'light-on-secondary-container': '#92400E',
+        'light-tertiary': '#991B1B',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF2F2',
+        'light-on-tertiary-container': '#991B1B',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEF2F2',
+        'light-on-error-container': '#991B1B',
+        'light-error-border': '#FECACA',
+        'light-card-hemo': '#FDF2F0',
+        'light-card-no-hemo': '#FEF9EE',
+        'light-card-potenciador': '#F0F9F4',
+        'light-background': '#FAF7F5',
+        'light-on-background': '#1C1917',
+        'light-surface': '#FAF7F5',
+        'light-surface-dim': '#EFEAE6',
+        'light-surface-bright': '#FAF7F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FDF2F0',
+        'light-surface-container': '#FAF7F5',
+        'light-surface-container-high': '#F5F0EC',
+        'light-surface-container-highest': '#EAE4DF',
+        'light-on-surface': '#1C1917',
+        'light-surface-variant': '#F0EAE6',
+        'light-on-surface-variant': '#57534E',
+        'light-outline': '#6B7280',
+        'light-outline-variant': '#F0EAE6',
+        'light-inverse-surface': '#1C1917',
+        'light-inverse-on-surface': '#FAF7F5',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes growBar {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
+    }
+    .bar-animate { transform-origin: bottom; animation: growBar 500ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Cabecera despejada en 2 líneas: título arriba, Tabs a ancho completo abajo -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-5 py-4 flex flex-col gap-3">
+      <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+        Historial
+      </h1>
+
+      <div class="grid grid-cols-3 w-full p-1 rounded-full bg-light-surface-container-high border border-light-outline-variant" role="tablist" aria-label="Periodo">
+        <button role="tab" aria-selected="true" type="button" onclick="setTab(this)" class="min-h-[36px] rounded-full bg-light-primary text-light-on-primary font-label text-label-sm transition-colors duration-state-change active:scale-95">
+          <span data-design-text-token="label-sm">Hoy</span>
+        </button>
+        <button role="tab" aria-selected="false" type="button" onclick="setTab(this)" class="min-h-[36px] rounded-full text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface transition-colors duration-state-change active:scale-95">
+          <span data-design-text-token="label-sm">Semana</span>
+        </button>
+        <button role="tab" aria-selected="false" type="button" onclick="setTab(this)" class="min-h-[36px] rounded-full text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface transition-colors duration-state-change active:scale-95">
+          <span data-design-text-token="label-sm">Mes</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-5 pt-4 pb-[108px] flex flex-col gap-4">
+
+      <!-- Consistencia Semanal (Card con 82% en meta y 7 barras verdes L a D) -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-labelledby="consistencia-titulo" class="bg-light-surface-container-lowest rounded-lg p-gutter-lg shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="consistencia-titulo" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+            Consistencia semanal
+          </h2>
+          <span class="px-gutter-md py-gutter-xs rounded-full bg-light-optimal-tint text-light-on-optimal-tint font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+            82% en meta
+          </span>
+        </div>
+
+        <!-- 7 Vertical Green Bars (L to D) -->
+        <div class="grid grid-cols-7 gap-gutter-sm items-end h-[88px] pt-gutter-sm" aria-label="Barras diarias de lunes a domingo">
+          <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+            <div class="w-full max-w-[20px] h-[52px] rounded-full bg-light-optimal-bar"></div>
+            <span class="font-label text-label-sm text-light-outline" data-design-text-token="label-sm">L</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+            <div class="w-full max-w-[20px] h-[64px] rounded-full bg-light-optimal-bar"></div>
+            <span class="font-label text-label-sm text-light-outline" data-design-text-token="label-sm">M</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+            <div class="w-full max-w-[20px] h-[36px] rounded-full bg-light-secondary-accent"></div>
+            <span class="font-label text-label-sm text-light-outline" data-design-text-token="label-sm">M</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+            <div class="w-full max-w-[20px] h-[60px] rounded-full bg-light-optimal-bar"></div>
+            <span class="font-label text-label-sm text-light-outline" data-design-text-token="label-sm">J</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+            <div class="w-full max-w-[20px] h-[56px] rounded-full bg-light-optimal-bar"></div>
+            <span class="font-label text-label-sm text-light-outline" data-design-text-token="label-sm">V</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+            <div class="w-full max-w-[20px] h-[68px] rounded-full bg-light-optimal-bar"></div>
+            <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">S</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+            <div class="w-full max-w-[20px] h-[24px] rounded-full bg-light-outline-variant"></div>
+            <span class="font-label text-label-sm text-light-outline" data-design-text-token="label-sm">D</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dos tarjetas KPI: Promedio diario (2.1 mg) y Conflictos evitados (5) -->
+      <section class="grid grid-cols-2 gap-gutter-md items-stretch" aria-label="Indicadores clave">
+        <div class="h-full bg-light-surface-container-lowest rounded-lg p-gutter-lg shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col justify-between gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-outline" data-design-text-token="label-sm">Promedio diario</span>
+          <span class="font-display text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">2.1 mg</span>
+          <span class="font-body text-label-sm text-light-optimal" data-design-text-token="label-sm">Por encima de 1.5 mg</span>
+        </div>
+
+        <div class="h-full bg-light-surface-container-lowest rounded-lg p-gutter-lg shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col justify-between gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-outline" data-design-text-token="label-sm">Conflictos evitados</span>
+          <span class="font-display text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">5</span>
+          <span class="font-body text-label-sm text-light-outline" data-design-text-token="label-sm">En los últimos 7 días</span>
+        </div>
+      </section>
+
+      <!-- Tendencia de Absorción (Gráfico SVG verde + Badge +35%) -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-labelledby="tendencia-titulo" class="bg-light-surface-container-lowest rounded-lg p-gutter-lg shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="tendencia-titulo" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+            Tendencia de absorción
+          </h2>
+          <span class="px-gutter-md py-gutter-xs rounded-full bg-light-optimal-tint text-light-on-optimal-tint font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+            +35%
+          </span>
+        </div>
+
+        <svg class="w-full h-[72px]" viewBox="0 0 320 72" fill="none" role="img" aria-label="Tendencia ascendente de absorción de hierro">
+          <path d="M8 58 L62 50 L116 54 L170 36 L224 28 L278 16 L312 12" stroke="#2E7D32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+          <circle cx="312" cy="12" r="5" fill="#2E7D32"></circle>
+        </svg>
+      </section>
+
+      <!-- Lista Cronológica de Comidas -->
+      <section class="flex flex-col gap-gutter-md" aria-label="Comidas del día">
+        <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+          Comidas registradas
+        </h2>
+
+        <!-- 2:00 PM Yogurt (Con conflicto) -->
+        <article id="meal-yogurt" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest rounded-lg p-gutter-md shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-error-border flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBdsTPN2l2RhUjoe6KUrOuhd8yvOuscELR8wWgfnD0wX45SUMUzYZDAVyIA6D5cfamDnAyn1frBnvlU8MX76BcIcoEPGvIx4Tleg61U8dt4PuY79WyZ2K09HTcS-7UgPLDp-HQxRxh5I2jGML5qp_VmA9F1PeqTsJLBGSP3lvi0-LaxafviiPcNi4B8WpIiVpxglRMVBZQo7hGblGvEn6pO3imfEU82InDKEUZizD870wJdMd8D" alt="Yogurt natural" class="w-[48px] h-[48px] rounded-full object-cover shrink-0">
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-mono text-label-sm text-light-outline tabular-nums" data-design-text-token="label-sm">2:00 PM</span>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm" data-design-text-token="label-sm">
+                  Conflicto
+                </span>
+              </div>
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Yogurt natural</h3>
+              <span class="font-body text-label-sm text-light-error tabular-nums" data-design-text-token="label-sm">0.0 mg absorbible</span>
+            </div>
+          </div>
+          <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+            <a href="./DetalleComida.html" class="min-h-[44px] px-gutter-md rounded-full text-light-on-surface font-label text-label-md inline-flex items-center hover:bg-light-surface-container-high">
+              <span data-design-text-token="label-md">Ver detalle</span>
+            </a>
+            <button type="button" onclick="removeMeal(&#39;meal-yogurt&#39;)" class="min-h-[44px] px-gutter-md rounded-full text-light-error font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-error-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-md">Eliminar</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- 12:30 PM Hígado de pollo (Óptimo) -->
+        <article id="meal-higado" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest rounded-lg p-gutter-md shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDCxK4Mhtb2222VlT_0LkFXFfpLD06vrY557dN8LgvmsRrbTwd73pEAfSCUgN6JC5ZBUqp-nO2TtKaQTo_Ma3_g1y49RaEigpsu2dE-iogfqA3p84cSQ-Vg5HTsh7hOFeo95aI38F69UJsXe72F_3hMU5dVS2Equ9Rv00dYMELTZBcxtwu2w2295AslWyIQeMLUjYcho0OleuFhc8abWGrP4ULTx0jzYHEKNDbkVr0f0gB9cDOeE-7bOYk6foE" alt="Hígado de pollo" class="w-[48px] h-[48px] rounded-full object-cover shrink-0">
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-mono text-label-sm text-light-outline tabular-nums" data-design-text-token="label-sm">12:30 PM</span>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-optimal-tint text-light-on-optimal-tint font-label text-label-sm" data-design-text-token="label-sm">
+                  Óptimo
+                </span>
+              </div>
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Hígado de pollo + naranja</h3>
+              <span class="font-body text-label-sm text-light-optimal tabular-nums" data-design-text-token="label-sm">2.6 mg absorbible</span>
+            </div>
+          </div>
+          <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+            <a href="./DetalleComida.html" class="min-h-[44px] px-gutter-md rounded-full text-light-on-surface font-label text-label-md inline-flex items-center hover:bg-light-surface-container-high">
+              <span data-design-text-token="label-md">Ver detalle</span>
+            </a>
+            <button type="button" onclick="removeMeal(&#39;meal-higado&#39;)" class="min-h-[44px] px-gutter-md rounded-full text-light-error font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-error-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-md">Eliminar</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- 8:30 AM Sangrecita (Óptimo) -->
+        <article id="meal-sangrecita" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest rounded-lg p-gutter-md shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB_8GNz_Ba0j6sWC3oMo7HC7xfPjoQyaRJBdw00F3rg3VOlV4T7NU0NZSOY5CvGHtdjQ7B7CXrc2hBWcAmot19IOOMOcGZ2-AoIRCyTdfu_vMkakTm9JfxSfwrdqRq3pJhsvywnBfa8wQv0cjN_ub8lKM8Hfwa8vJraPADBoZd7PG1kG5uqnfmsB1wKzHpXyeJzk5ITEwPn8K9c4EqOIehMEMTb0yt7YKQy1sCnwmPvPaxNpnZOVwNO6Z3j" alt="Sangrecita con papa" class="w-[48px] h-[48px] rounded-full object-cover shrink-0">
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-mono text-label-sm text-light-outline tabular-nums" data-design-text-token="label-sm">8:30 AM</span>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-optimal-tint text-light-on-optimal-tint font-label text-label-sm" data-design-text-token="label-sm">
+                  Óptimo
+                </span>
+              </div>
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Sangrecita con papa</h3>
+              <span class="font-body text-label-sm text-light-optimal tabular-nums" data-design-text-token="label-sm">1.8 mg absorbible</span>
+            </div>
+          </div>
+          <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+            <a href="./DetalleComida.html" class="min-h-[44px] px-gutter-md rounded-full text-light-on-surface font-label text-label-md inline-flex items-center hover:bg-light-surface-container-high">
+              <span data-design-text-token="label-md">Ver detalle</span>
+            </a>
+            <button type="button" onclick="removeMeal(&#39;meal-sangrecita&#39;)" class="min-h-[44px] px-gutter-md rounded-full text-light-error font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-error-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-md">Eliminar</span>
+            </button>
+          </footer>
+        </article>
+
+      </section>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation (4 Balanced Tabs) -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-sm py-gutter-sm shadow-[0_-4px_16px_rgba(28,25,23,0.05)]">
+      <div class="grid grid-cols-4 items-end">
+        <a href="../dashboard/ResumenHierro.html" class="min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs text-light-outline hover:text-light-primary transition-colors duration-state-change active:scale-95">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">monitoring</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Resumen</span>
+        </a>
+
+        <a href="../capture/CapturaAlimentos.html" class="min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs text-light-outline hover:text-light-primary transition-colors duration-state-change active:scale-95">
+          <span class="w-[44px] h-[32px] rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shadow-sm hover:bg-light-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+          </span>
+          <span class="font-label text-label-sm text-light-outline" data-design-text-token="label-sm">Capturar</span>
+        </a>
+
+        <a href="../history/HistorialComidas.html" aria-current="page" class="min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs text-light-primary active:scale-95">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">history</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Historial</span>
+        </a>
+
+        <a href="../profiles/PerfilesFamiliares.html" class="min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs text-light-outline hover:text-light-primary transition-colors duration-state-change active:scale-95">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Perfiles</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function setTab(activeTab) {
+      activeTab.parentElement.querySelectorAll('button').forEach(function(tab) {
+        tab.className = 'min-h-[36px] rounded-full text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface transition-colors duration-state-change active:scale-95';
+        tab.setAttribute('aria-selected', 'false');
+      });
+      activeTab.className = 'min-h-[36px] rounded-full bg-light-primary text-light-on-primary font-label text-label-sm transition-colors duration-state-change active:scale-95';
+      activeTab.setAttribute('aria-selected', 'true');
+    }
+    function removeMeal(id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = true;
+    }
+  </script>
+
+
+</body></html>

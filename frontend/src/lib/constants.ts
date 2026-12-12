@@ -73,7 +73,7 @@ export const STITCH_FOOD_CATALOG: CatalogFoodMeta[] = [
     role: "hemo",
     iron_mg_100g: 8.5,
     iron_type: "hemo",
-    base_absorption: 0.25,
+    base_absorption: 0.3,
     vitamin_c_mg_100g: 18,
     calcium_mg_100g: 11,
     defaultPortion: 100,
@@ -279,7 +279,7 @@ export const STITCH_FOOD_CATALOG: CatalogFoodMeta[] = [
     aliases: ["arroz", "arroz blanco"],
     category: "cereal",
     role: "vegetal",
-    iron_mg_100g: 0.2,
+    iron_mg_100g: 0.14,
     iron_type: "no_hemo",
     base_absorption: 0.05,
     vitamin_c_mg_100g: 0,
@@ -608,6 +608,25 @@ export function formatDurationGap(minutes: number): string {
   if (h > 0 && m > 0) return `${h}h ${m}m`;
   if (h > 0) return `${h}h`;
   return `${m}m`;
+}
+
+export function formatMealShortSummary(foods: DetectedFoodShape[]): string {
+  if (foods.length === 0) return "Comida";
+  const ids = new Set(foods.map((f) => f.food_id || normalizeFoodKey(f.name)));
+  if (ids.has("higado_pollo") && ids.has("jugo_naranja")) {
+    return "Hígado de pollo + naranja";
+  }
+  if (ids.has("sangrecita") && ids.has("papa")) {
+    return "Sangrecita con papa";
+  }
+  if (foods.length > 1) {
+    const first = foods[0].name;
+    const last = foods[foods.length - 1].name
+      .replace(/^jugo de /i, "")
+      .toLowerCase();
+    return `${first} + ${last}`;
+  }
+  return foods[0].name;
 }
 
 export function estimateLocalPlateIron(

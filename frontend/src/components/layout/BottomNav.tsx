@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 
 export function BottomNav() {
@@ -22,11 +23,12 @@ export function BottomNav() {
         <Link
           href="/"
           aria-current={isDashboard ? "page" : undefined}
-          className={`min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs active:scale-95 transition-transform duration-state-change ${
+          className={cn(
+            "min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs active:scale-95 transition-transform duration-state-change",
             isDashboard
               ? "text-light-primary"
               : "text-light-outline hover:text-light-primary"
-          }`}
+          )}
         >
           <MaterialIcon
             name="monitoring"
@@ -39,11 +41,12 @@ export function BottomNav() {
         <Link
           href="/capture"
           aria-current={isCapture ? "page" : undefined}
-          className={`min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs active:scale-95 transition-transform duration-state-change ${
+          className={cn(
+            "min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs active:scale-95 transition-transform duration-state-change",
             isCapture
               ? "text-light-primary"
               : "text-light-outline hover:text-light-primary"
-          }`}
+          )}
         >
           <span className="w-[44px] h-[32px] rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shadow-sm hover:bg-light-primary-container transition-colors duration-state-change">
             <MaterialIcon
@@ -53,9 +56,10 @@ export function BottomNav() {
             />
           </span>
           <span
-            className={`font-label text-label-sm ${
+            className={cn(
+              "font-label text-label-sm",
               isCapture ? "text-light-primary" : "text-light-outline"
-            }`}
+            )}
           >
             Capturar
           </span>
@@ -64,11 +68,12 @@ export function BottomNav() {
         <Link
           href="/history"
           aria-current={isHistory ? "page" : undefined}
-          className={`min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs active:scale-95 transition-transform duration-state-change ${
+          className={cn(
+            "min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs active:scale-95 transition-transform duration-state-change",
             isHistory
               ? "text-light-primary"
               : "text-light-outline hover:text-light-primary"
-          }`}
+          )}
         >
           <MaterialIcon
             name="history"
@@ -81,11 +86,12 @@ export function BottomNav() {
         <Link
           href="/profiles"
           aria-current={isProfiles ? "page" : undefined}
-          className={`min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs active:scale-95 transition-transform duration-state-change ${
+          className={cn(
+            "min-h-[48px] flex flex-col items-center justify-center gap-gutter-xs active:scale-95 transition-transform duration-state-change",
             isProfiles
               ? "text-light-primary"
               : "text-light-outline hover:text-light-primary"
-          }`}
+          )}
         >
           <MaterialIcon
             name="group"

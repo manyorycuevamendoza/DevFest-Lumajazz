@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/lib/store";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export function LoginView() {
   const router = useRouter();
@@ -52,7 +56,7 @@ export function LoginView() {
   };
 
   return (
-    <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col justify-center px-page-margin py-gutter-xl gap-section animate-enter">
+    <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col justify-center px-page-margin py-gutter-xl gap-section">
       {/* Brand Hero */}
       <header className="flex flex-col items-center text-center gap-gutter-md">
         <div className="w-[64px] h-[64px] rounded-lg bg-light-primary flex items-center justify-center shadow-[0_4px_16px_rgba(200,30,30,0.22)]">
@@ -76,12 +80,16 @@ export function LoginView() {
       </header>
 
       {/* Auth Only: Pill Outline Buttons */}
-      <main className="flex flex-col gap-gutter-md" aria-label="Opciones de acceso">
-        <button
+      <main
+        className="flex flex-col gap-gutter-md"
+        aria-label="Opciones de acceso"
+      >
+        <Button
           type="button"
+          variant="outline"
           onClick={() => void handleGoogle()}
           disabled={submitting}
-          className="w-full inline-flex items-center justify-center gap-gutter-md min-h-[48px] px-gutter-xl py-gutter-md rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg shadow-[0_4px_16px_rgba(28,25,23,0.05)] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+          className="w-full gap-gutter-md shadow-[0_4px_16px_rgba(28,25,23,0.05)]"
         >
           <svg
             className="w-[20px] h-[20px] shrink-0"
@@ -106,68 +114,65 @@ export function LoginView() {
             />
           </svg>
           <span>Continuar con Google</span>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => setShowEmailForm((prev) => !prev)}
           aria-expanded={showEmailForm}
-          className="w-full inline-flex items-center justify-center gap-gutter-md min-h-[48px] px-gutter-xl py-gutter-md rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg shadow-[0_4px_16px_rgba(28,25,23,0.05)] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+          className="w-full gap-gutter-md shadow-[0_4px_16px_rgba(28,25,23,0.05)]"
         >
           <MaterialIcon
             name="mail"
             className="text-[20px] text-light-on-surface-variant shrink-0"
           />
           <span>Continuar con correo electrónico</span>
-        </button>
+        </Button>
 
         {showEmailForm && (
-          <form
-            onSubmit={handleEmailSubmit}
-            className="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-[0_4px_16px_rgba(28,25,23,0.05)] flex flex-col gap-gutter-md animate-enter"
-          >
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-light-on-surface">
-                Correo electrónico
-              </span>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="maria@correo.com"
-                inputMode="email"
-                className="w-full min-h-[48px] px-gutter-lg rounded-md bg-light-surface border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
-              />
-            </label>
-
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-light-on-surface">
-                Contraseña
-              </span>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full min-h-[48px] px-gutter-lg rounded-md bg-light-surface border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
-              />
-            </label>
-
-            {error && (
-              <p className="font-body text-body-md text-light-error">{error}</p>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full inline-flex items-center justify-center min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change active:scale-95"
+          <Card className="p-gutter-lg flex flex-col gap-gutter-md animate-enter">
+            <form
+              onSubmit={handleEmailSubmit}
+              className="flex flex-col gap-gutter-md"
             >
-              <span>{submitting ? "Ingresando..." : "Continuar"}</span>
-            </button>
-          </form>
+              <div className="flex flex-col gap-gutter-xs">
+                <Label htmlFor="login-email">Correo electrónico</Label>
+                <Input
+                  id="login-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="maria@correo.com"
+                  inputMode="email"
+                />
+              </div>
+
+              <div className="flex flex-col gap-gutter-xs">
+                <Label htmlFor="login-password">Contraseña</Label>
+                <Input
+                  id="login-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                />
+              </div>
+
+              {error && (
+                <p className="font-body text-body-md text-light-error">
+                  {error}
+                </p>
+              )}
+
+              <Button type="submit" disabled={submitting} className="w-full">
+                <span>{submitting ? "Ingresando..." : "Continuar"}</span>
+              </Button>
+            </form>
+          </Card>
         )}
 
         {error && !showEmailForm && (
@@ -176,12 +181,6 @@ export function LoginView() {
           </p>
         )}
       </main>
-
-      <footer className="text-center">
-        <p className="font-body text-label-sm text-light-outline text-pretty">
-          Estimaciones orientativas basadas en la Tabla Peruana de Alimentos (INS). No sustituye indicación médica.
-        </p>
-      </footer>
     </div>
   );
 }

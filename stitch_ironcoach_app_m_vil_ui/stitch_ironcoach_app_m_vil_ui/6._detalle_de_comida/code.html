@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IronCoach — Detalle de comida</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#C81E1E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#991B1B',
+        'light-on-primary-container': '#FFFFFF',
+        'light-primary-tint': '#FEF2F2',
+        'light-on-primary-tint': '#991B1B',
+        'light-optimal': '#2E7D32',
+        'light-on-optimal': '#FFFFFF',
+        'light-optimal-bar': '#388E3C',
+        'light-optimal-tint': '#ECFDF5',
+        'light-on-optimal-tint': '#1B5E20',
+        'light-secondary': '#B45309',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-accent': '#D97706',
+        'light-secondary-container': '#FFFBEB',
+        'light-on-secondary-container': '#92400E',
+        'light-tertiary': '#991B1B',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF2F2',
+        'light-on-tertiary-container': '#991B1B',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEF2F2',
+        'light-on-error-container': '#991B1B',
+        'light-error-border': '#FECACA',
+        'light-card-hemo': '#FDF2F0',
+        'light-card-no-hemo': '#FEF9EE',
+        'light-card-potenciador': '#F0F9F4',
+        'light-background': '#FAF7F5',
+        'light-on-background': '#1C1917',
+        'light-surface': '#FAF7F5',
+        'light-surface-dim': '#EFEAE6',
+        'light-surface-bright': '#FAF7F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FDF2F0',
+        'light-surface-container': '#FAF7F5',
+        'light-surface-container-high': '#F5F0EC',
+        'light-surface-container-highest': '#EAE4DF',
+        'light-on-surface': '#1C1917',
+        'light-surface-variant': '#F0EAE6',
+        'light-on-surface-variant': '#57534E',
+        'light-outline': '#6B7280',
+        'light-outline-variant': '#F0EAE6',
+        'light-inverse-surface': '#1C1917',
+        'light-inverse-on-surface': '#FAF7F5',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: fadeSlideUp 220ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface flex flex-col animate-enter" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Cabecera: Botón volver + título Detalle de comida + Badge verde Óptimo -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-5 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <a href="./HistorialComidas.html" aria-label="Volver al historial" class="inline-flex items-center justify-center w-[44px] h-[44px] -ml-2 rounded-full text-light-on-surface hover:bg-light-surface-container-lowest active:scale-95 transition-transform duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <h1 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+          Detalle de comida
+        </h1>
+      </div>
+
+      <span class="px-3 py-1 rounded-full bg-light-optimal-tint text-light-on-optimal-tint font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+        Óptimo
+      </span>
+    </header>
+
+    <!-- Main Content (solo lectura, sin barra inferior, sin botones de editar/eliminar) -->
+    <main class="flex-1 px-5 py-5 flex flex-col gap-4">
+
+      <!-- Foto y contexto -->
+      <section class="flex flex-col gap-3" aria-label="Foto y horario de la comida">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDCxK4Mhtb2222VlT_0LkFXFfpLD06vrY557dN8LgvmsRrbTwd73pEAfSCUgN6JC5ZBUqp-nO2TtKaQTo_Ma3_g1y49RaEigpsu2dE-iogfqA3p84cSQ-Vg5HTsh7hOFeo95aI38F69UJsXe72F_3hMU5dVS2Equ9Rv00dYMELTZBcxtwu2w2295AslWyIQeMLUjYcho0OleuFhc8abWGrP4ULTx0jzYHEKNDbkVr0f0gB9cDOeE-7bOYk6foE" alt="Hígado de pollo con arroz blanco y jugo de naranja" class="w-full h-[200px] object-cover rounded-lg border border-light-outline-variant shadow-[0_4px_16px_rgba(28,25,23,0.05)]">
+        <div class="flex items-center justify-between gap-3 px-1">
+          <div class="flex items-center gap-1.5 text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">12:30 PM</span>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Puntaje</span>
+            <span class="font-mono text-mono-md text-light-optimal tabular-nums" data-design-text-token="mono-md">95/100</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Resumen de absorción (Card de 3 columnas) -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="Resumen de absorción" class="bg-light-surface-container-lowest rounded-lg p-4 shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Hierro total</span>
+            <span class="font-mono text-title-md text-light-on-surface tabular-nums" data-design-text-token="title-md">8.7 mg</span>
+          </div>
+          <div class="flex flex-col gap-1 border-x border-light-outline-variant">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Absorbible</span>
+            <span class="font-mono text-title-md text-light-primary tabular-nums" data-design-text-token="title-md">2.6 mg</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Absorción</span>
+            <span class="font-mono text-title-md text-light-optimal tabular-nums" data-design-text-token="title-md">30%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alimentos del plato (Card) -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-labelledby="alimentos-titulo" class="bg-light-surface-container-lowest rounded-lg p-5 shadow-[0_4px_16px_rgba(28,25,23,0.05)] border border-light-outline-variant flex flex-col gap-3">
+        <h2 id="alimentos-titulo" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+          Alimentos del plato
+        </h2>
+
+        <div class="flex flex-col divide-y divide-light-outline-variant">
+          <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Hígado de pollo (100g)</span>
+              <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Hemo</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-md">8.5 mg</span>
+          </div>
+
+          <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Arroz blanco (150g)</span>
+              <span class="font-label text-label-sm text-light-secondary" data-design-text-token="label-sm">No hemo</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-md">0.2 mg</span>
+          </div>
+
+          <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Jugo de naranja (200ml)</span>
+              <span class="font-label text-label-sm text-light-optimal" data-design-text-token="label-sm">Potenciador Vitamina C</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-light-optimal-tint text-light-on-optimal-tint font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+              Activo
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Biodisponibilidad y recomendación (Card) -->
+      <section data-component-id="card-potenciador" data-component-type="card" data-component-variant="filled" aria-labelledby="biodisponibilidad-titulo" class="bg-light-card-potenciador rounded-lg p-5 border border-light-optimal/25 flex flex-col gap-2.5">
+        <h2 id="biodisponibilidad-titulo" class="sr-only">Biodisponibilidad y recomendación</h2>
+        <div class="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-light-optimal-tint text-light-on-optimal-tint">
+          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Potenciador: Jugo de naranja — aumenta absorción 3x</span>
+        </div>
+        <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+          Excelente combinación: la vitamina C de la naranja potenció el hierro del arroz.
+        </p>
+      </section>
+
+    </main>
+
+  </div>
+
+
+</body></html>
