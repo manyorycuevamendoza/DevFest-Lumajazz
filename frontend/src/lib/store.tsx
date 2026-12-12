@@ -289,6 +289,18 @@ const DEFAULT_MATEO_MEALS: MealRecord[] = [
   },
 ];
 
+// IDs de los hijos ficticios — detectar contaminación demo en cuentas reales
+const DEMO_CHILD_IDS = new Set(["mateo", "sofia", "lucas", "valentina"]);
+
+// Hijo vacío para cuando no hay perfiles (evita crash durante onboarding)
+const EMPTY_CHILD: ChildProfileItem = {
+  id: "",
+  firstName: "",
+  lastName: "",
+  ageMonths: 0,
+  hasSupplement: false,
+};
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -298,30 +310,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [caregiverName, setCaregiverName] = useState("María");
   const [onboardingCompleted, setOnboardingCompleted] = useState(false);
-  const [childrenProfiles, setChildrenProfiles] = useState<ChildProfileItem[]>(DEFAULT_CHILDREN);
-  const [activeChildId, setActiveChildId] = useState("mateo");
-  const [mealsByChild, setMealsByChild] = useState<Record<string, MealRecord[]>>({ mateo: DEFAULT_MATEO_MEALS });
+  // Inicio vacío: Firebase asigna datos reales; invitado recibe demo en continueAsGuest
+  const [childrenProfiles, setChildrenProfiles] = useState<ChildProfileItem[]>([]);
+  const [activeChildId, setActiveChildId] = useState("");
+  const [mealsByChild, setMealsByChild] = useState<Record<string, MealRecord[]>>({});
 
   useEffect(() => {
     const { auth } = getFirebaseClient();
 
-    // Si Firebase no está configurado, cargar demo inmediatamente
+    // Si Firebase no está configurado, restaurar sesión de localStorage (solo invitado/demo)
     if (!auth || !isFirebaseConfigured) {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed.sessionMode === "demo") setSessionMode("demo");
-          if (parsed.caregiverName) setCaregiverName(parsed.caregiverName);
-          if (typeof parsed.onboardingCompleted === "boolean") setOnboardingCompleted(parsed.onboardingCompleted);
-          if (Array.isArray(parsed.childrenProfiles) && parsed.childrenProfiles.length) setChildrenProfiles(parsed.childrenProfiles);
-          else setChildrenProfiles(DEFAULT_CHILDREN);
-          if (parsed.activeChildId) setActiveChildId(parsed.activeChildId);
-          if (parsed.mealsByChild) setMealsByChild(parsed.mealsByChild);
-          else setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
-        } else {
-          setChildrenProfiles(DEFAULT_CHILDREN);
-          setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+          if (parsed.sessionMode === "demo") {
+            setSessionMode("demo");
+            if (parsed.caregiverName) setCaregiverName(parsed.caregiverName);
+            if (typeof parsed.onboardingCompleted === "boolean") setOnboardingCompleted(parsed.onboardingCompleted);
+            const savedProfiles = Array.isArray(parsed.childrenProfiles) && parsed.childrenProfiles.length
+              ? parsed.childrenProfiles
+              : DEFAULT_CHILDREN;
+            setChildrenProfiles(savedProfiles);
+            if (parsed.activeChildId) setActiveChildId(parsed.activeChildId);
+            else setActiveChildId(savedProfiles[0]?.id || "mateo");
+            setMealsByChild(parsed.mealsByChild || { mateo: DEFAULT_MATEO_MEALS });
+          }
         }
       } catch { /* ignorar */ }
       setReady(true);
@@ -342,35 +356,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             if (snap.exists()) {
               const data = snap.data();
               if (data.caregiverName) setCaregiverName(data.caregiverName);
-              if (typeof data.onboardingCompleted === "boolean") {
-                setOnboardingCompleted(data.onboardingCompleted);
-              }
-              // Cargar datos reales del usuario — con fallback a demo si está vacío
-              const profiles = Array.isArray(data.childrenProfiles) && data.childrenProfiles.length
-                ? data.childrenProfiles
-                : DEFAULT_CHILDREN;
-              setChildrenProfiles(profiles);
-              if (data.mealsByChild && typeof data.mealsByChild === "object" && Object.keys(data.mealsByChild).length > 0) {
-                setMealsByChild(data.mealsByChild as Record<string, MealRecord[]>);
+
+              const rawProfiles = Array.isArray(data.childrenProfiles) ? data.childrenProfiles as ChildProfileItem[] : [];
+              const hasDemo = rawProfiles.some((p) => DEMO_CHILD_IDS.has(p.id));
+
+              if (hasDemo || rawProfiles.length === 0) {
+                // Limpiar datos demo → inicio limpio con onboarding
+                setChildrenProfiles([]);
+                setMealsByChild({});
+                setActiveChildId("");
+                setOnboardingCompleted(false);
+                void setDoc(
+                  doc(db, "users", user.uid),
+                  { onboardingCompleted: false, childrenProfiles: [], mealsByChild: {}, activeChildId: "", updatedAt: serverTimestamp() },
+                  { merge: true }
+                );
               } else {
-                setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+                // Usuario real con datos propios
+                setChildrenProfiles(rawProfiles);
+                setOnboardingCompleted(typeof data.onboardingCompleted === "boolean" ? data.onboardingCompleted : true);
+                setMealsByChild(
+                  data.mealsByChild && typeof data.mealsByChild === "object"
+                    ? data.mealsByChild as Record<string, MealRecord[]>
+                    : {}
+                );
+                setActiveChildId(data.activeChildId || rawProfiles[0]?.id || "");
               }
-              if (data.activeChildId) setActiveChildId(data.activeChildId);
-              else setActiveChildId(profiles[0]?.id || "mateo");
             } else {
-              // Usuario nuevo: inicializar con datos demo y persistir en Firestore
-              setChildrenProfiles(DEFAULT_CHILDREN);
-              setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
-              setActiveChildId("mateo");
-              setOnboardingCompleted(true);
+              // Usuario nuevo: inicio limpio, debe pasar onboarding
+              setChildrenProfiles([]);
+              setMealsByChild({});
+              setActiveChildId("");
+              setOnboardingCompleted(false);
               void setDoc(
                 doc(db, "users", user.uid),
                 {
-                  caregiverName: user.displayName?.split(" ")[0] || "María",
-                  onboardingCompleted: true,
-                  childrenProfiles: DEFAULT_CHILDREN,
-                  mealsByChild: { mateo: DEFAULT_MATEO_MEALS },
-                  activeChildId: "mateo",
+                  caregiverName: user.displayName?.split(" ")[0] || "Usuario",
+                  onboardingCompleted: false,
+                  childrenProfiles: [],
+                  mealsByChild: {},
+                  activeChildId: "",
                   createdAt: serverTimestamp(),
                   updatedAt: serverTimestamp(),
                 },
@@ -378,36 +403,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               );
             }
           } catch {
-            // Usar respaldo local si Firestore no está accesible
+            // Sin acceso a Firestore: inicio limpio igualmente
+            setChildrenProfiles([]);
+            setMealsByChild({});
+            setActiveChildId("");
+            setOnboardingCompleted(false);
           }
         }
       } else {
-        // Sin usuario Firebase: cargar demo desde localStorage o defaults
-        try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed.sessionMode === "demo") setSessionMode("demo");
-            if (parsed.caregiverName) setCaregiverName(parsed.caregiverName);
-            if (typeof parsed.onboardingCompleted === "boolean") setOnboardingCompleted(parsed.onboardingCompleted);
-            if (Array.isArray(parsed.childrenProfiles) && parsed.childrenProfiles.length) setChildrenProfiles(parsed.childrenProfiles);
-            else setChildrenProfiles(DEFAULT_CHILDREN);
-            if (parsed.activeChildId) setActiveChildId(parsed.activeChildId);
-            if (parsed.mealsByChild) setMealsByChild(parsed.mealsByChild);
-            else setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
-          } else {
-            setChildrenProfiles(DEFAULT_CHILDREN);
-            setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
-            setActiveChildId("mateo");
-            setCaregiverName("María");
-            setSessionMode("guest");
-          }
-        } catch {
-          setChildrenProfiles(DEFAULT_CHILDREN);
-          setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
-          setActiveChildId("mateo");
-          setSessionMode("guest");
-        }
+        // Sin sesión Firebase activa: mantener estado actual (invitado/demo ya configurado por continueAsGuest)
       }
       setAuthChecked(true);
     });
@@ -492,6 +496,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSessionMode("demo");
     setOnboardingCompleted(true);
     setCaregiverName("Invitado");
+    // Solo el modo invitado recibe datos ficticios
+    setChildrenProfiles(DEFAULT_CHILDREN);
+    setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+    setActiveChildId("mateo");
   };
 
   const logout = async () => {
@@ -585,7 +593,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const activeChild = useMemo(
     () =>
-      childrenProfiles.find((c) => c.id === activeChildId) || childrenProfiles[0],
+      childrenProfiles.find((c) => c.id === activeChildId) || childrenProfiles[0] || EMPTY_CHILD,
     [childrenProfiles, activeChildId]
   );
 
@@ -594,13 +602,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [mealsByChild, activeChild.id]
   );
 
-  const todayMeals = useMemo(
-    () =>
-      activeChildMeals.filter(
-        (m) => !m.meal_date || m.meal_date === "2026-12-12"
-      ),
-    [activeChildMeals]
-  );
+  const todayMeals = useMemo(() => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    return activeChildMeals.filter((m) => !m.meal_date || m.meal_date === todayStr);
+  }, [activeChildMeals]);
 
   const activeChildConflicts = useMemo(
     () => detectChildMealConflicts(todayMeals),
