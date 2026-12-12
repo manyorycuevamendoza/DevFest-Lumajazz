@@ -39,11 +39,12 @@ infra/
 ├── variables.tf        # Definición tipada de variables (project_id, region, environment)
 ├── apis.tf             # Habilitación de APIs con google_project_service
 ├── iam.tf              # Service Accounts dedicadas y bindings de menor privilegio
-├── secrets.tf          # Contenedores de Secret Manager e IAM por secreto
+├── secrets.tf          # Contenedores de Secret Manager (sin GEMINI_API_KEY — Vertex AI usa ADC)
 ├── database.tf         # Firestore Native (google_firestore_database)
+├── storage.tf          # Cloud Storage bucket para imágenes de alimentos
 ├── registry.tf         # Artifact Registry para contenedores Docker
 ├── cloud_run.tf        # Servicios Cloud Run v2 (google_cloud_run_v2_service)
-├── outputs.tf          # URLs de servicios, emails de SA y nombres de recursos
+├── outputs.tf          # URLs de servicios, emails de SA, nombre del bucket y recursos
 └── envs/
     ├── dev.tfvars      # Variables no sensibles por entorno
     └── prod.tfvars
@@ -102,8 +103,9 @@ locals {
     "firestore.googleapis.com",
     "secretmanager.googleapis.com",
     "artifactregistry.googleapis.com",
-    "cloudbuild.googleapis.com",
-    "aiplatform.googleapis.com",
+    "aiplatform.googleapis.com",          # Vertex AI (Gemini) — sin API key
+    "storage.googleapis.com",             # Cloud Storage para imágenes
+    "identitytoolkit.googleapis.com",     # Firebase Auth
     "firebase.googleapis.com",
     "iam.googleapis.com",
   ])
@@ -135,21 +137,41 @@ resource "google_project_iam_member" "cloud_run_firestore_user" {
   member  = "serviceAccount:${google_service_account.cloud_run_sa.email}"
 }
 
-# secrets.tf — Contenedor para GEMINI_API_KEY sin exponer el valor en .tf
-resource "google_secret_manager_secret" "gemini_api_key" {
-  secret_id = "gemini-api-key"
-
-  replication {
-    auto {}
-  }
-
-  depends_on = [google_project_service.enabled_apis["secretmanager.googleapis.com"]]
+# Vertex AI (Gemini) — reemplaza la API key; Cloud Run se autentica vía ADC
+resource "google_project_iam_member" "cloud_run_vertex_ai_user" {
+  project = var.project_id
+  role    = "roles/aiplatform.user"
+  member  = "serviceAccount:${google_service_account.cloud_run_sa.email}"
 }
 
-resource "google_secret_manager_secret_iam_member" "cloud_run_gemini_secret_access" {
-  secret_id = google_secret_manager_secret.gemini_api_key.id
-  role      = "roles/secretmanager.secretAccessor"
-  member    = "serviceAccount:${google_service_account.cloud_run_sa.email}"
+# secrets.tf — Solo secretos de aplicación (ya NO incluye GEMINI_API_KEY)
+# Vertex AI usa ADC automáticamente; si se necesita otro secreto, seguir este patrón:
+# resource "google_secret_manager_secret" "example_secret" {
+#   secret_id  = "example-secret"
+#   replication { auto {} }
+#   depends_on = [google_project_service.enabled_apis["secretmanager.googleapis.com"]]
+# }
+
+# storage.tf — Bucket privado para imágenes de alimentos subidas por los usuarios
+resource "google_storage_bucket" "food_images" {
+  name                        = "${var.project_id}-food-images"
+  location                    = var.region
+  uniform_bucket_level_access = true
+  force_destroy               = var.environment != "prod"
+
+  lifecycle_rule {
+    action { type = "Delete" }
+    condition { age = 90 }  # Limpiar imágenes de más de 90 días
+  }
+
+  depends_on = [google_project_service.enabled_apis["storage.googleapis.com"]]
+}
+
+# Acceso al bucket solo para la SA de Cloud Run (menor privilegio a nivel de bucket)
+resource "google_storage_bucket_iam_member" "cloud_run_storage_admin" {
+  bucket = google_storage_bucket.food_images.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:${google_service_account.cloud_run_sa.email}"
 }
 
 # database.tf — Base de datos Firestore en modo Nativo colocada en la misma región que Cloud Run
@@ -214,13 +236,15 @@ resource "google_cloud_run_v2_service" "backend" {
       }
 
       env {
-        name = "GEMINI_API_KEY"
-        value_source {
-          secret_key_ref {
-            secret  = google_secret_manager_secret.gemini_api_key.secret_id
-            version = var.gemini_secret_version # Ej: "1" (fijar versión para env vars)
-          }
-        }
+        name  = "GOOGLE_CLOUD_LOCATION"
+        value = var.region
+      }
+
+      # Vertex AI usa ADC automáticamente desde la SA adjunta — sin API key ni secrets
+      # El nombre del bucket se inyecta como variable de entorno
+      env {
+        name  = "GCS_BUCKET_NAME"
+        value = google_storage_bucket.food_images.name
       }
 
       startup_probe {
@@ -236,8 +260,9 @@ resource "google_cloud_run_v2_service" "backend" {
 
   depends_on = [
     google_project_service.enabled_apis["run.googleapis.com"],
-    google_secret_manager_secret_iam_member.cloud_run_gemini_secret_access,
     google_project_iam_member.cloud_run_firestore_user,
+    google_project_iam_member.cloud_run_vertex_ai_user,
+    google_storage_bucket_iam_member.cloud_run_storage_admin,
   ]
 }
 

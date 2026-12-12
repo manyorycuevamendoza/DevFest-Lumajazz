@@ -11,50 +11,37 @@ Foto → [Gemini Vision] → Datos estructurados → [Motor Nutricional] → Rec
          (Probabilístico)                        (Determinístico)
 ```
 
-## Configuración de Gemini API
+## Configuración de Vertex AI para Gemini
 
-### 1. Obtener API Key
+Usamos Vertex AI en lugar de la Gemini Developer API. La ventaja principal: **no se necesita API key**. La Service Account de Cloud Run tiene el rol `roles/aiplatform.user` y se autentica automáticamente vía ADC.
 
-```bash
-# Visitar: https://aistudio.google.com/app/apikey
-# Copiar la API key y guardarla en variables de entorno
-```
-
-### 2. Instalación de SDK
+### 1. Instalación de SDK
 
 ```bash
-# Python
-pip install google-generativeai
+# Python — SDK oficial moderno (NO usar google-generativeai, está deprecado)
+pip install google-genai>=3.8.0
 
-# Node.js
-npm install @google/generative-ai
+# Node.js / TypeScript — SDK oficial moderno (NO usar @google/generative-ai, está deprecado)
+npm install @google/genai
 ```
 
-### 3. Configuración Inicial
+### 2. Configuración Inicial con Vertex AI
 
 ```python
 # backend/gemini_client.py
 
-import google.generativeai as genai
 import os
-from typing import List, Dict
-import json
+import base64
+from pathlib import Path
+from typing import Optional
+from google import genai
+from pydantic import BaseModel, Field
 
-class GeminiClient:
-    def __init__(self):
-        api_key = os.getenv("GEMINI_API_KEY")
-        if not api_key:
-            raise ValueError("GEMINI_API_KEY no configurada")
-        
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
-    
-    def analyze_food_image(self, image_path: str) -> Dict:
-        """
-        Analiza una imagen de comida y devuelve alimentos detectados
-        """
-        # Implementación a continuación
-        pass
+PROJECT_ID = os.environ["GOOGLE_CLOUD_PROJECT"]
+LOCATION   = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
+
+# En Cloud Run usa ADC (SA adjunta). En local: gcloud auth application-default login
+client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)
 ```
 
 ## Prompt Engineering
@@ -173,148 +160,82 @@ food_detection_schema = {
 ```python
 # backend/gemini_client.py
 
-import google.generativeai as genai
-from PIL import Image
 import os
-import json
-from typing import Dict, List
+import base64
+from pathlib import Path
+from typing import Optional
+from google import genai
+from pydantic import BaseModel, Field
+
+PROJECT_ID = os.environ["GOOGLE_CLOUD_PROJECT"]
+LOCATION   = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
+
+# ADC automático: SA de Cloud Run en prod, gcloud ADC en local
+_client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)
+MODEL = "gemini-4-hydrogen"
+
+
+class DetectedFood(BaseModel):
+    name: str = Field(description="Nombre del alimento en español (contexto peruano).")
+    quantity_grams: Optional[float] = Field(default=None)
+    quantity_ml: Optional[float] = Field(default=None)
+    confidence: float = Field(ge=0.0, le=1.0)
+    category: str  # "carne"|"menestra"|"vegetal"|"fruta"|"cereal"|"lacteo"|"bebida"|"otro"
+
+
+class MealDetectionResult(BaseModel):
+    foods: list[DetectedFood]
+    meal_type: str   # "desayuno"|"almuerzo"|"cena"|"snack"
+    contains_iron_rich: bool
+
 
 class GeminiClient:
+    """Sin estado — el cliente global se reutiliza entre requests."""
+
     def __init__(self):
-        api_key = os.getenv("GEMINI_API_KEY")
-        if not api_key:
-            raise ValueError("GEMINI_API_KEY no encontrada en variables de entorno")
-        
-        genai.configure(api_key=api_key)
-        
-        # Configurar modelo con function calling
-        self.model = genai.GenerativeModel(
-            'gemini-1.5-flash',
-            generation_config={
-                "temperature": 0.4,  # Más determinista
-                "top_p": 0.8,
-                "top_k": 32,
-                "max_output_tokens": 2048,
-            }
-        )
+        pass  # client y model son module-level (reutilizan conexión HTTP)
     
     def analyze_food_image(
-        self, 
-        image_path: str, 
-        edad_meses: int = 18
-    ) -> Dict:
+        self,
+        image_path: str,
+        edad_meses: int = 18,
+    ) -> MealDetectionResult:
         """
-        Analiza imagen de comida y retorna alimentos detectados
-        
-        Args:
-            image_path: Ruta a la imagen
-            edad_meses: Edad del niño en meses (para contexto)
-        
-        Returns:
-            Dict con alimentos detectados y metadatos
+        Analiza imagen de comida y retorna alimentos detectados.
+        image_path puede ser una ruta local o una gs:// URI de Cloud Storage.
         """
-        try:
-            # Cargar imagen
-            img = Image.open(image_path)
-            
-            # Construir prompt
-            prompt = self._build_prompt(edad_meses)
-            
-            # Generar respuesta
-            response = self.model.generate_content(
-                [prompt, img],
-                generation_config={
-                    "response_mime_type": "application/json",
-                    "response_schema": self._get_schema()
-                }
-            )
-            
-            # Parsear respuesta JSON
-            result = json.loads(response.text)
-            
-            # Post-procesamiento
-            result = self._post_process(result)
-            
-            return result
-            
-        except Exception as e:
-            print(f"Error analizando imagen: {e}")
-            return self._get_error_response(str(e))
-    
-    def _build_prompt(self, edad_meses: int) -> str:
-        """Construye el prompt personalizado"""
-        return f"""
-Analiza esta fotografía de comida e identifica todos los alimentos presentes.
+        image_bytes = Path(image_path).read_bytes()
+        image_b64 = base64.b64encode(image_bytes).decode("utf-8")
 
-CONTEXTO:
-- Comida para niño peruano de {edad_meses} meses
-- Objetivo: medir hierro en la dieta
-- Alimentos prioritarios: carnes, menestras, verduras, frutas cítricas
-
-INSTRUCCIONES:
-1. Identifica CADA alimento visible
-2. Estima cantidad en gramos (sólidos) o ml (líquidos)
-3. Indica tu confianza (0.0 a 1.0)
-4. Clasifica por categoría
-5. Detecta si hay alimentos ricos en hierro
-
-ALIMENTOS PERUANOS COMUNES:
-- Carnes: hígado, sangrecita, pollo, carne molida, bofe
-- Menestras: lentejas, frijoles, pallares
-- Verduras: espinaca, brócoli, acelga
-- Frutas: naranja, camu camu, papaya
-- Cereales: arroz, quinoa, kiwicha
-
-Responde SOLO con JSON, sin texto adicional.
-"""
-    
-    def _get_schema(self) -> Dict:
-        """Retorna el schema para structured output"""
-        return {
-            "type": "object",
-            "properties": {
-                "foods": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "name": {"type": "string"},
-                            "quantity_grams": {"type": ["number", "null"]},
-                            "quantity_ml": {"type": ["number", "null"]},
-                            "confidence": {"type": "number"},
-                            "category": {
-                                "type": "string",
-                                "enum": ["carne", "menestra", "vegetal", "fruta", "cereal", "lacteo", "bebida", "otro"]
-                            }
-                        },
-                        "required": ["name", "confidence", "category"]
-                    }
+        interaction = _client.interactions.create(
+            model=MODEL,
+            system_instruction=(
+                "Identifica alimentos peruanos visibles en fotografías de platos o despensas. "
+                "Estima porciones visuales en gramos o mililitros. "
+                "NO realices cálculos nutricionales; actúa únicamente como sensor estructurado."
+            ),
+            input=[
+                {
+                    "type": "text",
+                    "text": (
+                        f"Analiza este plato para un niño de {edad_meses} meses "
+                        "e identifica cada alimento visible con su cantidad estimada."
+                    ),
                 },
-                "meal_type": {
-                    "type": "string",
-                    "enum": ["desayuno", "almuerzo", "cena", "snack"]
-                },
-                "contains_iron_rich": {"type": "boolean"}
+                {"type": "image", "data": image_b64, "mime_type": "image/jpeg"},
+            ],
+            generation_config={"temperature": 0.2},
+            response_format={
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": MealDetectionResult.model_json_schema(),
             },
-            "required": ["foods", "meal_type", "contains_iron_rich"]
-        }
-    
-    def _post_process(self, result: Dict) -> Dict:
-        """Post-procesa la respuesta de Gemini"""
-        # Filtrar alimentos con baja confianza
-        result["foods"] = [
-            food for food in result["foods"] 
-            if food["confidence"] >= 0.6
-        ]
-        
-        # Normalizar nombres de alimentos
-        for food in result["foods"]:
-            food["name"] = self._normalize_food_name(food["name"])
-        
-        # Agregar timestamp
-        from datetime import datetime
-        result["analyzed_at"] = datetime.utcnow().isoformat()
-        
+            store=False,
+        )
+        result = MealDetectionResult.model_validate_json(interaction.output_text)
+        result.foods = [f for f in result.foods if f.confidence >= 0.6]
+        for food in result.foods:
+            food.name = self._normalize_food_name(food.name)
         return result
     
     def _normalize_food_name(self, name: str) -> str:
@@ -339,85 +260,66 @@ Responde SOLO con JSON, sin texto adicional.
         name_lower = name.lower().strip()
         return mapping.get(name_lower, name)
     
-    def _get_error_response(self, error: str) -> Dict:
-        """Respuesta de error estructurada"""
-        return {
-            "foods": [],
-            "meal_type": "unknown",
-            "contains_iron_rich": False,
-            "error": error,
-            "analyzed_at": datetime.utcnow().isoformat()
-        }
 ```
 
 ## Endpoint de API
 
 ```python
-# backend/main.py (Flask/FastAPI)
+# backend/main.py (FastAPI)
 
-from flask import Flask, request, jsonify
-from gemini_client import GeminiClient
-from nutrition_engine import NutritionCalculator
-import tempfile
 import os
+import uuid
+from datetime import datetime, timezone
+from fastapi import FastAPI, File, Form, UploadFile, HTTPException
+from google.cloud import storage as gcs
 
-app = Flask(__name__)
-gemini_client = GeminiClient()
-nutrition_calculator = NutritionCalculator()
+from gemini_client import GeminiClient
+from nutrition_engine.calculator import NutritionCalculator
 
-@app.route('/api/analyze-food', methods=['POST'])
-def analyze_food():
-    """
-    Endpoint principal: recibe imagen, analiza alimentos, calcula nutrición
-    """
+app = FastAPI()
+gemini_client     = GeminiClient()
+nutrition_calc    = NutritionCalculator()
+GCS_BUCKET        = os.environ["GCS_BUCKET_NAME"]
+storage_client    = gcs.Client()
+
+
+@app.post("/api/analyze-food")
+async def analyze_food(
+    image: UploadFile = File(...),
+    edad_meses: int   = Form(18),
+):
+    """Recibe imagen, la guarda en Cloud Storage, analiza con Vertex AI y calcula nutrición."""
+    # 1. Subir imagen a Cloud Storage (Cloud Run es stateless)
+    blob_name  = f"uploads/{uuid.uuid4()}.jpg"
+    bucket     = storage_client.bucket(GCS_BUCKET)
+    blob       = bucket.blob(blob_name)
+    blob.upload_from_file(image.file, content_type=image.content_type)
+
+    local_tmp = f"/tmp/{uuid.uuid4()}.jpg"
+    blob.download_to_filename(local_tmp)
+
     try:
-        # Validar request
-        if 'image' not in request.files:
-            return jsonify({"error": "No se recibió imagen"}), 400
-        
-        image_file = request.files['image']
-        edad_meses = request.form.get('edad_meses', 18, type=int)
-        
-        # Guardar temporalmente la imagen
-        with tempfile.NamedTemporaryFile(delete=False, suffix='.jpg') as tmp:
-            image_file.save(tmp.name)
-            tmp_path = tmp.name
-        
-        try:
-            # 1. Gemini analiza la imagen
-            gemini_result = gemini_client.analyze_food_image(tmp_path, edad_meses)
-            
-            if gemini_result.get("error"):
-                return jsonify(gemini_result), 500
-            
-            # 2. Motor nutricional calcula hierro
-            nutrition_result = nutrition_calculator.analyze_meal(gemini_result)
-            
-            # 3. Combinar resultados
-            response = {
-                "detected_foods": gemini_result["foods"],
-                "meal_type": gemini_result["meal_type"],
-                "nutrition": nutrition_result,
-                "timestamp": gemini_result["analyzed_at"]
-            }
-            
-            return jsonify(response), 200
-            
-        finally:
-            # Limpiar archivo temporal
-            if os.path.exists(tmp_path):
-                os.unlink(tmp_path)
-    
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        # 2. Vertex AI (Gemini) identifica alimentos
+        gemini_result = gemini_client.analyze_food_image(local_tmp, edad_meses)
 
-@app.route('/health', methods=['GET'])
+        # 3. Motor nutricional calcula hierro absorbible (determinístico)
+        nutrition_result = nutrition_calc.analyze_meal(gemini_result.model_dump())
+
+        return {
+            "detected_foods": [f.model_dump() for f in gemini_result.foods],
+            "meal_type":       gemini_result.meal_type,
+            "nutrition":       nutrition_result,
+            "image_gcs_path":  f"gs://{GCS_BUCKET}/{blob_name}",
+            "timestamp":       datetime.now(timezone.utc).isoformat(),
+        }
+    finally:
+        import os as _os
+        _os.unlink(local_tmp)
+
+
+@app.get("/health")
 def health():
-    """Health check"""
-    return jsonify({"status": "healthy"}), 200
-
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8080)
+    return {"status": "healthy"}
 ```
 
 ## Manejo de Errores

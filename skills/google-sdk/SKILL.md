@@ -198,8 +198,12 @@ Instala únicamente los paquetes modulares necesarios en `requirements.txt`:
 ```txt
 google-genai>=3.8.0
 google-cloud-firestore>=2.19.0
-google-cloud-secret-manager>=2.21.0
+google-cloud-storage>=2.18.0
+firebase-admin>=6.5.0
+pydantic>=2.7.0
 ```
+
+> **Nota:** `google-cloud-secret-manager` solo es necesario si lees secretos en tiempo de ejecución. Para IronCoach no se usa: Vertex AI autentica vía ADC y los únicos valores sensibles (Firebase config) viven en el frontend como variables de entorno de build.
 
 ### 4.1. Firestore Server Client con ADC
 
@@ -218,18 +222,47 @@ def save_meal_analysis(user_id: str, analysis_data: dict) -> str:
     return doc_ref.id
 ```
 
-### 4.2. Secret Manager Client (Fallback Programático)
-
-En Cloud Run, prefiere inyectar secretos como variables de entorno o volúmenes desde Secret Manager. Si necesitas leer un secreto en tiempo de ejecución desde Python:
+### 4.2. Cloud Storage Client — Subir y Descargar Imágenes
 
 ```python
-from google.cloud import secretmanager
+import os
+import uuid
+from google.cloud import storage as gcs
 
-def access_secret_version(project_id: str, secret_id: str, version_id: str = "1") -> str:
-    client = secretmanager.SecretManagerServiceClient()
-    name = f"projects/{project_id}/secrets/{secret_id}/versions/{version_id}"
-    response = client.access_secret_version(request={"name": name})
-    return response.payload.data.decode("UTF-8")
+GCS_BUCKET = os.environ["GCS_BUCKET_NAME"]
+_gcs = gcs.Client()  # ADC automático en Cloud Run
+
+
+def upload_food_image(file_bytes: bytes, content_type: str = "image/jpeg") -> str:
+    """Sube imagen y devuelve el blob_name (ruta dentro del bucket)."""
+    blob_name = f"uploads/{uuid.uuid4()}.jpg"
+    bucket    = _gcs.bucket(GCS_BUCKET)
+    blob      = bucket.blob(blob_name)
+    blob.upload_from_string(file_bytes, content_type=content_type)
+    return blob_name  # guardar en Firestore para recuperar más tarde
+
+
+def download_food_image(blob_name: str, dest_path: str) -> None:
+    """Descarga imagen a un path temporal para pasarla a Vertex AI."""
+    _gcs.bucket(GCS_BUCKET).blob(blob_name).download_to_filename(dest_path)
+```
+
+### 4.3. Firebase Auth — Verificar ID Token en Cloud Run
+
+```python
+import firebase_admin
+from firebase_admin import auth
+
+if not firebase_admin._apps:
+    firebase_admin.initialize_app()  # ADC automático en Cloud Run
+
+
+def verify_firebase_token(auth_header: str | None) -> dict:
+    """Verifica el Firebase ID Token del header Authorization: Bearer <token>."""
+    if not auth_header or not auth_header.startswith("Bearer "):
+        raise ValueError("Token Authorization Bearer ausente")
+    id_token = auth_header.split("Bearer ", 1)[1].strip()
+    return auth.verify_id_token(id_token)  # lanza excepción si inválido
 ```
 
 ---
@@ -243,11 +276,11 @@ gcloud run deploy ironcoach-backend \
   --source ./backend \
   --region us-central1 \
   --service-account ironcoach-run-sa@<PROJECT_ID>.iam.gserviceaccount.com \
-  --set-env-vars GOOGLE_CLOUD_PROJECT=<PROJECT_ID> \
-  --set-secrets GEMINI_API_KEY=gemini-api-key:1 \
+  --set-env-vars GOOGLE_CLOUD_PROJECT=<PROJECT_ID>,GOOGLE_CLOUD_LOCATION=us-central1,GCS_BUCKET_NAME=<PROJECT_ID>-food-images \
   --memory 512Mi \
   --max-instances 10 \
   --allow-unauthenticated
+# Nota: sin --set-secrets, Vertex AI usa ADC de la SA adjunta automáticamente
 ```
 
 ### Diagnóstico, IAM y Observabilidad
@@ -278,9 +311,12 @@ Antes de dar por finalizada cualquier implementación con SDKs de Google:
 
 - [ ] Verifica que ningún archivo importe `google.generativeai` ni `@google/generative-ai`.
 - [ ] Verifica que ningún modelo apunte a `gemini-1.5-*`, `gemini-2.0-*` o `gemini-2.5-*`.
-- [ ] Confirma que las salidas de Gemini que alimentan lógica de negocio usen `response_format` con `mime_type: "application/json"` y validación de esquema (Pydantic o Zod).
-- [ ] Confirma que no existan claves de API ni rutas a JSON de cuentas de servicio hardcodeadas en el código fuente.
-- [ ] Si hay un servidor MCP de documentación de Gemini disponible (`gemini_search_docs`), consúltalo como fuente de verdad ante cualquier parámetro nuevo de `google-genai`.
+- [ ] Confirma que `genai.Client` se inicialice con `vertexai=True, project=..., location=...` (no con `api_key`).
+- [ ] Confirma que las salidas de Gemini usen `response_format` con `mime_type: "application/json"` y validación Pydantic/Zod.
+- [ ] Confirma que no existan claves de API ni rutas a JSON de cuentas de servicio hardcodeadas en el código.
+- [ ] Confirma que las imágenes subidas se guarden en Cloud Storage antes de pasarlas a Vertex AI.
+- [ ] Confirma que `firebase_admin.initialize_app()` no reciba credenciales explícitas (usa ADC en Cloud Run).
+- [ ] Si hay un servidor MCP de documentación de Gemini disponible (`gemini_search_docs`), consúltalo ante cualquier parámetro nuevo de `google-genai`.
 
 ---
 

@@ -30,33 +30,42 @@ gcloud config set project ironcoach-devfest
 ### 1.2. Habilitar APIs Necesarias
 
 ```bash
-# Habilitar APIs de Google Cloud
+# APIs principales de IronCoach
 gcloud services enable run.googleapis.com
 gcloud services enable firestore.googleapis.com
-gcloud services enable aiplatform.googleapis.com
-gcloud services enable cloudbuild.googleapis.com
+gcloud services enable aiplatform.googleapis.com          # Vertex AI (Gemini)
+gcloud services enable storage.googleapis.com             # Cloud Storage (imágenes)
+gcloud services enable identitytoolkit.googleapis.com     # Firebase Auth
+gcloud services enable firebase.googleapis.com
+gcloud services enable artifactregistry.googleapis.com
 gcloud services enable secretmanager.googleapis.com
+gcloud services enable iam.googleapis.com
 ```
 
-### 1.3. Configurar Credenciales
+### 1.3. Configurar Credenciales (ADC — sin JSON keys)
 
 ```bash
-# Crear cuenta de servicio
-gcloud iam service-accounts create ironcoach-sa \
-    --display-name="IronCoach Service Account"
+# Autenticar con Application Default Credentials en desarrollo local
+gcloud auth application-default login
+gcloud auth application-default set-quota-project ironcoach-devfest
 
-# Asignar roles necesarios
+# Crear cuenta de servicio dedicada para Cloud Run (Terraform lo gestiona, esto es manual backup)
+gcloud iam service-accounts create ironcoach-run-sa \
+    --display-name="IronCoach Cloud Run SA"
+
+# Roles mínimos necesarios
+SA="ironcoach-run-sa@ironcoach-devfest.iam.gserviceaccount.com"
+
+# Firestore
 gcloud projects add-iam-policy-binding ironcoach-devfest \
-    --member="serviceAccount:ironcoach-sa@ironcoach-devfest.iam.gserviceaccount.com" \
-    --role="roles/run.admin"
+    --member="serviceAccount:$SA" --role="roles/datastore.user"
 
+# Vertex AI (Gemini) — reemplaza la API key
 gcloud projects add-iam-policy-binding ironcoach-devfest \
-    --member="serviceAccount:ironcoach-sa@ironcoach-devfest.iam.gserviceaccount.com" \
-    --role="roles/datastore.user"
+    --member="serviceAccount:$SA" --role="roles/aiplatform.user"
 
-# Generar clave de servicio (guardar en lugar seguro)
-gcloud iam service-accounts keys create ./service-account-key.json \
-    --iam-account=ironcoach-sa@ironcoach-devfest.iam.gserviceaccount.com
+# NOTA: Cloud Storage se asigna a nivel de bucket (ver sección 3)
+# NOTA: nunca generes ni subas service-account-key.json al repositorio
 ```
 
 ## 2. Configuración de Firebase
@@ -160,66 +169,93 @@ service cloud.firestore {
 }
 ```
 
-## 3. Configuración de Gemini API
+## 3. Cloud Storage (Imágenes de Alimentos)
 
-### 3.1. Obtener API Key
+Cloud Run es stateless — las imágenes subidas no persisten entre requests. Cloud Storage es el almacenamiento persistente.
 
-1. Visitar: https://aistudio.google.com/app/apikey
-2. Crear API Key para Gemini
-3. Guardar la clave de forma segura
-
-### 3.2. Almacenar API Key en Secret Manager
+### 3.1. Crear Bucket de Imágenes
 
 ```bash
-# Habilitar Secret Manager
-gcloud services enable secretmanager.googleapis.com
+# Crear bucket privado en la misma región que Cloud Run
+gcloud storage buckets create gs://ironcoach-devfest-food-images \
+    --location=us-central1 \
+    --uniform-bucket-level-access
 
-# Crear secret para Gemini API Key
-echo -n "YOUR_GEMINI_API_KEY" | gcloud secrets create gemini-api-key \
-    --data-file=-
-
-# Dar acceso al service account
-gcloud secrets add-iam-policy-binding gemini-api-key \
-    --member="serviceAccount:ironcoach-sa@ironcoach-devfest.iam.gserviceaccount.com" \
-    --role="roles/secretmanager.secretAccessor"
+# Dar acceso a la SA de Cloud Run solo a este bucket (menor privilegio)
+SA="ironcoach-run-sa@ironcoach-devfest.iam.gserviceaccount.com"
+gcloud storage buckets add-iam-policy-binding gs://ironcoach-devfest-food-images \
+    --member="serviceAccount:$SA" \
+    --role="roles/storage.objectAdmin"
 ```
 
-### 3.3. Variables de Entorno
+### 3.2. Variables de Entorno para el Backend
 
-Crear archivo `.env.local` (NO commitear):
+Crear archivo `backend/.env` (NO commitear — solo para desarrollo local):
 
 ```bash
-# Gemini API
-GEMINI_API_KEY=your_gemini_api_key_here
+# Google Cloud (Vertex AI usa ADC automáticamente en Cloud Run)
+GOOGLE_CLOUD_PROJECT=ironcoach-devfest
+GOOGLE_CLOUD_LOCATION=us-central1
+GCS_BUCKET_NAME=ironcoach-devfest-food-images
 
 # Firebase
 FIREBASE_PROJECT_ID=ironcoach-devfest
-FIREBASE_API_KEY=your_firebase_api_key_here
-FIREBASE_AUTH_DOMAIN=ironcoach-devfest.firebaseapp.com
-FIREBASE_STORAGE_BUCKET=ironcoach-devfest.appspot.com
-
-# Google Cloud
-GOOGLE_CLOUD_PROJECT=ironcoach-devfest
 ```
 
-## 4. Despliegue de Backend (Cloud Run)
+## 4. Firebase Auth
 
-### 4.1. Estructura del Backend
+### 4.1. Habilitar Firebase Auth
+
+```bash
+# Desde Firebase Console:
+# 1. Ir a Authentication → Sign-in method
+# 2. Habilitar: Email/Password y Google (para MVP)
+
+# O desde CLI:
+npx -y firebase-tools@latest auth:import /dev/null \
+    --project ironcoach-devfest --non-interactive
+```
+
+### 4.2. Variables de Entorno para el Frontend
+
+Crear archivo `frontend/.env.local` (NO commitear):
+
+```bash
+# Firebase (valores visibles en Firebase Console → Project settings)
+NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=ironcoach-devfest.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=ironcoach-devfest
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=ironcoach-devfest.appspot.com
+NEXT_PUBLIC_FIREBASE_APP_ID=your_firebase_app_id
+
+# App Check (reCAPTCHA Enterprise — requerido para Firebase AI Logic)
+NEXT_PUBLIC_RECAPTCHA_SITE_KEY=your_recaptcha_key
+NEXT_PUBLIC_APPCHECK_DEBUG_TOKEN=true        # Solo en desarrollo local
+
+# URL del backend en Cloud Run
+NEXT_PUBLIC_API_URL=https://ironcoach-backend-xxx.run.app
+```
+
+## 5. Despliegue de Backend (Cloud Run)
+
+### 5.1. Estructura del Backend
 
 ```
 backend/
 ├── Dockerfile
 ├── requirements.txt
 ├── main.py
+├── gemini_client.py          # Vertex AI (google-genai >= 3.8.0)
 ├── nutrition_engine/
 │   ├── __init__.py
 │   ├── calculator.py
-│   └── rules.py
+│   ├── food_database.py
+│   └── conflict_detector.py
 └── data/
     └── tabla_peruana_alimentos.json
 ```
 
-### 4.2. Dockerfile
+### 5.2. Dockerfile
 
 ```dockerfile
 FROM python:3.11-slim
@@ -234,20 +270,20 @@ COPY . .
 CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 --timeout 0 main:app
 ```
 
-### 4.3. Desplegar a Cloud Run
+### 5.3. Desplegar a Cloud Run
 
 ```bash
 # Navegar a la carpeta backend
 cd backend
 
-# Construir y desplegar
+# Construir y desplegar (Vertex AI usa ADC de la SA adjunta — sin secrets de API key)
 gcloud run deploy ironcoach-backend \
     --source . \
     --region us-central1 \
     --platform managed \
     --allow-unauthenticated \
-    --set-env-vars GOOGLE_CLOUD_PROJECT=ironcoach-devfest \
-    --service-account ironcoach-sa@ironcoach-devfest.iam.gserviceaccount.com \
+    --set-env-vars GOOGLE_CLOUD_PROJECT=ironcoach-devfest,GOOGLE_CLOUD_LOCATION=us-central1,GCS_BUCKET_NAME=ironcoach-devfest-food-images \
+    --service-account ironcoach-run-sa@ironcoach-devfest.iam.gserviceaccount.com \
     --max-instances 10 \
     --memory 512Mi \
     --timeout 60s
@@ -258,7 +294,7 @@ gcloud run services describe ironcoach-backend \
     --format 'value(status.url)'
 ```
 
-## 5. Despliegue de Frontend
+## 6. Despliegue de Frontend
 
 ### 5.1. Configurar Variables de Entorno
 
@@ -285,7 +321,7 @@ npm run build
 firebase deploy --only hosting
 ```
 
-## 6. Verificación del Despliegue
+## 7. Verificación del Despliegue
 
 ### 6.1. Verificar Backend
 
@@ -316,7 +352,7 @@ gcloud firestore databases list
 # https://console.firebase.google.com/project/ironcoach-devfest/firestore
 ```
 
-## 7. Monitoreo y Logs
+## 8. Monitoreo y Logs
 
 ### 7.1. Ver Logs de Cloud Run
 
@@ -334,20 +370,22 @@ gcloud run services logs read ironcoach-backend --region us-central1 --limit 50
 - Firestore: https://console.firebase.google.com/project/ironcoach-devfest/firestore
 - Logs: https://console.cloud.google.com/logs
 
-## 8. Costos Estimados
+## 9. Costos Estimados
 
 ### Free Tier de GCP/Firebase:
 - **Firestore:** 1 GB de almacenamiento, 50K lecturas/día
 - **Cloud Run:** 2M invocaciones/mes, 360K GB-segundo
+- **Cloud Storage:** 5 GB almacenamiento, 1 GB egress/mes
+- **Vertex AI (Gemini):** Cuota gratuita por proyecto (consultar consola de GCP)
 - **Firebase Hosting:** 10 GB transferencia/mes
-- **Gemini API:** Consultar límites actuales en https://ai.google.dev/pricing
+- **Firebase Auth:** 10K verificaciones/mes gratis
 
 ### Estimación MVP:
 - **Desarrollo/Demo:** $0 (dentro de free tier)
 - **100 usuarios activos:** ~$5-10/mes
 - **1000 usuarios activos:** ~$50-100/mes
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 ### Problema: Error de permisos en Cloud Run
 ```bash
@@ -368,16 +406,20 @@ gcloud secrets versions access latest --secret=gemini-api-key
 - Verificar autenticación del usuario
 - Comprobar estructura de documentos
 
-## 10. Checklist de Configuración
+## 11. Checklist de Configuración
 
-- [ ] Proyecto GCP creado
-- [ ] APIs habilitadas
-- [ ] Firestore configurado
-- [ ] Firebase CLI configurado
-- [ ] Gemini API key obtenida y guardada
+- [ ] Proyecto GCP creado y facturación habilitada
+- [ ] APIs habilitadas (run, firestore, aiplatform, storage, identitytoolkit, firebase, artifactregistry, secretmanager, iam)
+- [ ] ADC configurado localmente (`gcloud auth application-default login`)
+- [ ] SA `ironcoach-run-sa` creada con roles: `datastore.user`, `aiplatform.user`
+- [ ] Firestore configurado en modo nativo (us-central1)
+- [ ] Firebase CLI configurado (`firebase login`)
+- [ ] Firebase Auth habilitado (Email/Password + Google)
+- [ ] Bucket Cloud Storage `ironcoach-devfest-food-images` creado con acceso SA
+- [ ] Variables de entorno del backend configuradas (sin API keys de Gemini)
+- [ ] Variables de entorno del frontend configuradas (`.env.local`)
 - [ ] Backend desplegado en Cloud Run
 - [ ] Frontend desplegado en Firebase Hosting
-- [ ] Variables de entorno configuradas
-- [ ] Reglas de seguridad aplicadas
-- [ ] Endpoints verificados
+- [ ] Reglas de seguridad Firestore aplicadas
+- [ ] Endpoints verificados (`/health`, `/api/analyze-food`)
 - [ ] Logs funcionando correctamente

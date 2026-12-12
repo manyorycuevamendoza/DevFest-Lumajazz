@@ -34,22 +34,26 @@ Ningún competidor (ALMA, Yico, Qasawi, Ayni Lab, Feratrack, NutriCam, Mealbird,
 - **TRACK:** IA para Impacto Social
 - **DESCRIPCIÓN BREVE:** IronCoach — planner que maximiza el hierro absorbible de niños de 6 a 35 meses, cruzando fotos del plato/despensa con horarios de consumo para evitar que el hierro se "pierda" por malas combinaciones, con presupuesto ajustado a alimentos peruanos.
 - **TECNOLOGÍA:**
-  - **Gemini API** (visión + function calling) — sensor que convierte fotos del plato/despensa en datos estructurados
+  - **Vertex AI (Gemini)** (visión + salida JSON estructurada) — sensor que convierte fotos del plato/despensa en datos estructurados; autenticación vía IAM/ADC, sin API key
   - **Google AI Studio** — prototipado y ajuste de los prompts de la parte visual
-  - **Firebase AI Logic** — conecta la app directamente con los modelos Gemini de punta a punta (cliente + backend)
+  - **Firebase AI Logic** — conecta la app directamente con los modelos Gemini vía Vertex AI (cliente + backend)
+  - **Firebase Auth** — autenticación de cuidadores; Firebase ID Token verificado por el backend en Cloud Run
   - **Firestore** — inventario, usuarios y persistencia
   - **Cloud Run** — backend y motor nutricional determinístico en Python
+  - **Cloud Storage** — almacenamiento persistente de fotos (Cloud Run es stateless)
 
 ## 5. Arquitectura
 
 | Componente | Tecnología | Responsabilidad |
 |---|---|---|
-| IA multimodal | Gemini API | Reconocimiento de alimentos por imagen y extracción de datos |
+| IA multimodal | Vertex AI (Gemini) | Reconocimiento de alimentos por imagen y extracción de JSON tipado; auth IAM/ADC |
 | Prototipado de IA | Google AI Studio | Experimentación con prompts y respuestas estructuradas |
+| Autenticación | Firebase Auth | Login de cuidadores; ID Token verificado en backend |
 | Backend | Python / Cloud Run | Procesamiento y lógica de negocio |
-| Base de datos | Firebase / Firestore | Inventario, usuarios, persistencia |
-| Integración AI↔App | Firebase AI Logic | Conexión directa cliente/servidor con Gemini |
-| Frontend | Aplicación web móvil | Experiencia visual para cuidadores |
+| Base de datos | Firebase / Firestore | Inventario, usuarios, comidas y persistencia |
+| Almacenamiento | Cloud Storage | Fotos de platos/despensa (Cloud Run es stateless) |
+| Integración AI↔App | Firebase AI Logic | Conexión directa cliente/servidor con Gemini vía Vertex AI |
+| Frontend | Next.js / React | Aplicación web móvil responsiva |
 | Motor nutricional | Python | Cálculos determinísticos y reglas nutricionales |
 
 **Principio arquitectónico:** separar la interpretación probabilística de la IA de los cálculos nutricionales determinísticos.
