@@ -21,6 +21,10 @@ service cloud.firestore {
           'hasSupplement',
           'appliances',
           'onboardingCompleted',
+          'childrenProfiles',
+          'mealsByChild',
+          'activeChildId',
+          'createdAt',
           'updatedAt'
         ]);
       allow delete: if false;

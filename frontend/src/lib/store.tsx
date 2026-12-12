@@ -24,6 +24,7 @@ import {
   getChildDailyGoalMg,
   normalizeFoodKey,
 } from "./constants";
+import { Button } from "@/components/ui/button";
 
 export interface ChildProfileItem {
   id: string;
@@ -314,6 +315,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [childrenProfiles, setChildrenProfiles] = useState<ChildProfileItem[]>([]);
   const [activeChildId, setActiveChildId] = useState("");
   const [mealsByChild, setMealsByChild] = useState<Record<string, MealRecord[]>>({});
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     const { auth } = getFirebaseClient();
@@ -346,6 +348,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const { db } = getFirebaseClient();
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
+      setLoadError(false);
       if (user) {
         // Evita redirigir con datos a medio cargar
         setAuthChecked(false);
@@ -404,11 +407,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               );
             }
           } catch {
-            // Sin acceso a Firestore: inicio limpio igualmente
-            setChildrenProfiles([]);
-            setMealsByChild({});
-            setActiveChildId("");
-            setOnboardingCompleted(false);
+            // Sin lectura no se muestra un perfil vacío: guardarlo pisaría los datos reales
+            setLoadError(true);
           }
         }
       } else {
@@ -551,14 +551,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const removeChildProfile = (childId: string) => {
-    setChildrenProfiles((prev) => {
-      if (prev.length <= 1) return prev;
-      const next = prev.filter((c) => c.id !== childId);
-      if (activeChildId === childId && next.length > 0) {
-        setActiveChildId(next[0].id);
-      }
-      return next;
-    });
+    if (childrenProfiles.length <= 1) return;
+    const next = childrenProfiles.filter((c) => c.id !== childId);
+    const nextActiveId = activeChildId === childId ? next[0].id : activeChildId;
+    setChildrenProfiles(next);
+    setActiveChildId(nextActiveId);
+    void syncFirebaseUser({ childrenProfiles: next, activeChildId: nextActiveId });
   };
 
   const completeOnboarding = () => {
@@ -569,7 +567,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addMealForActiveChild = (meal: MealRecord) => {
     const normalizedMeal: MealRecord = {
       ...meal,
-      meal_date: meal.meal_date || new Date().toISOString().slice(0, 10),
+      meal_date: meal.meal_date || new Date().toLocaleDateString("en-CA"),
     };
     setMealsByChild((prev) => {
       const next = {
@@ -607,7 +605,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const todayMeals = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = new Date().toLocaleDateString("en-CA");
     return activeChildMeals.filter((m) => !m.meal_date || m.meal_date === todayStr);
   }, [activeChildMeals]);
 
@@ -676,7 +674,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         removeMealForActiveChild,
       }}
     >
-      {children}
+      {loadError ? (
+        <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex flex-col items-center justify-center gap-gutter-md px-page-margin text-center">
+          <p className="font-body text-body-lg text-light-on-surface text-pretty">
+            No pudimos cargar tus datos. Revisa tu conexión e inténtalo de nuevo.
+          </p>
+          <Button type="button" onClick={() => window.location.reload()} className="w-full">
+            Reintentar
+          </Button>
+          <Button type="button" variant="destructiveGhost" onClick={() => void logout()} className="w-full">
+            Cerrar sesión
+          </Button>
+        </div>
+      ) : (
+        children
+      )}
     </AppContext.Provider>
   );
 }
