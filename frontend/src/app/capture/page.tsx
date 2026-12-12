@@ -29,30 +29,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const INITIAL_PLATE: DetectedFoodItem[] = [
-  {
-    food_id: "higado_pollo",
-    name: "Hígado de pollo",
-    quantity_grams: 100,
-    confidence: 0.96,
-    category: "carne",
-  },
-  {
-    food_id: "arroz_blanco",
-    name: "Arroz blanco",
-    quantity_grams: 150,
-    confidence: 0.91,
-    category: "cereal",
-  },
-  {
-    food_id: "jugo_naranja",
-    name: "Jugo de naranja",
-    quantity_ml: 200,
-    confidence: 0.94,
-    category: "fruta",
-  },
-];
-
 const CATEGORIES = ["Todos", "Hierro", "Vitamina C"] as const;
 
 export default function CapturePage() {
@@ -61,7 +37,7 @@ export default function CapturePage() {
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const { activeChild, addMealForActiveChild } = useAppState();
 
-  const [foods, setFoods] = useState<DetectedFoodItem[]>(INITIAL_PLATE);
+  const [foods, setFoods] = useState<DetectedFoodItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] =
     useState<(typeof CATEGORIES)[number]>("Todos");
@@ -71,6 +47,7 @@ export default function CapturePage() {
   const [imageGcsPath, setImageGcsPath] = useState<string | null>(null);
   const [loadingModal, setLoadingModal] = useState(false);
   const [loadingText, setLoadingText] = useState("Identificando alimentos...");
+  const [scanError, setScanError] = useState<string | null>(null);
 
   const liveEstimate = useMemo(
     () => estimateLocalPlateIron(foods, activeChild.ageMonths),
@@ -103,6 +80,8 @@ export default function CapturePage() {
   const handlePhotoSelect = async (file: File) => {
     setLoadingText("Identificando alimentos...");
     setLoadingModal(true);
+    setScanError(null);
+    setImageGcsPath(null);
     setPhotoPreview(URL.createObjectURL(file));
 
     try {
@@ -113,11 +92,14 @@ export default function CapturePage() {
         mealTime,
         scanMode: "meal",
       });
-      if (res.detected_foods?.length) {
-        setFoods(res.detected_foods);
+      setFoods(res.detected_foods || []);
+      if (!res.detected_foods?.length) {
+        setScanError("No reconocimos alimentos en la foto. Prueba con otra o búscalos arriba.");
       }
       if (res.meal_type) setMealType(res.meal_type);
       setImageGcsPath(res.image_gcs_path || null);
+    } catch {
+      setScanError("No pudimos analizar la foto. Intenta de nuevo o busca los alimentos arriba.");
     } finally {
       setLoadingModal(false);
     }
@@ -309,6 +291,12 @@ export default function CapturePage() {
           )}
         </Card>
 
+        {scanError && (
+          <p role="alert" className="font-body text-body-md text-light-primary text-center text-pretty">
+            {scanError}
+          </p>
+        )}
+
         {/* ESTADO C — Confirmación y Edición */}
         <div className="flex flex-col gap-gutter-md">
           {/* Filtros horizontales */}
@@ -342,7 +330,9 @@ export default function CapturePage() {
             {filteredFoods.length === 0 ? (
               <Card className="p-gutter-lg text-center">
                 <p className="font-body text-body-md text-light-outline">
-                  No hay alimentos en esta categoría. Busca arriba o cambia de filtro.
+                  {foods.length === 0
+                    ? "Toma una foto o busca un alimento para empezar."
+                    : "No hay alimentos en esta categoría. Busca arriba o cambia de filtro."}
                 </p>
               </Card>
             ) : (

@@ -113,53 +113,21 @@ export async function analyzeFoodPhoto(params: {
   if (params.mealTime) formData.append("meal_time", params.mealTime);
   formData.append("scan_mode", params.scanMode || "meal");
 
-  try {
-    const res = await fetchWithTimeout(
-      `${API_BASE_URL}/api/analyze-food`,
-      {
-        method: "POST",
-        headers,
-        body: formData,
-      },
-      15000
-    );
+  // Sin respaldo ficticio: si falla, la pantalla debe decirlo
+  const res = await fetchWithTimeout(
+    `${API_BASE_URL}/api/analyze-food`,
+    {
+      method: "POST",
+      headers,
+      body: formData,
+    },
+    45000
+  );
 
-    if (!res.ok) {
-      throw new Error(await res.text());
-    }
-    return res.json();
-  } catch {
-    // Respaldo demo local si el servidor backend aún no está encendido
-    return {
-      source: "local_demo_fallback",
-      meal_type: params.mealType || "almuerzo",
-      meal_time: params.mealTime || "12:30",
-      image_gcs_path: null,
-      detected_foods: [
-        {
-          food_id: "higado_pollo",
-          name: "Hígado de pollo",
-          quantity_grams: 100,
-          confidence: 0.95,
-          category: "carne",
-        },
-        {
-          food_id: "arroz_blanco",
-          name: "Arroz blanco",
-          quantity_grams: 150,
-          confidence: 0.89,
-          category: "cereal",
-        },
-        {
-          food_id: "jugo_naranja",
-          name: "Jugo de naranja",
-          quantity_ml: 200,
-          confidence: 0.92,
-          category: "fruta",
-        },
-      ],
-    };
+  if (!res.ok) {
+    throw new Error(await res.text());
   }
+  return res.json();
 }
 
 export function createLocalMealRecord(payload: {

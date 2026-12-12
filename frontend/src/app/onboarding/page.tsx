@@ -48,9 +48,11 @@ export default function OnboardingPage() {
 
   const visibleChips = useMemo(() => {
     return childrenProfiles.filter(
-      (c) => savedChipIds.includes(c.id) && !hiddenChipIds.includes(c.id)
+      (c) =>
+        (!onboardingCompleted || savedChipIds.includes(c.id)) &&
+        !hiddenChipIds.includes(c.id)
     );
-  }, [childrenProfiles, savedChipIds, hiddenChipIds]);
+  }, [childrenProfiles, onboardingCompleted, savedChipIds, hiddenChipIds]);
 
   const computedTotalMonths =
     ageUnit === "meses" ? exactMonths : selectedYears * 12 + extraMonths;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/lib/store";
@@ -13,8 +13,12 @@ import { Separator } from "@/components/ui/separator";
 
 export function LoginView() {
   const router = useRouter();
-  const { onboardingCompleted, continueWithGoogle, continueWithEmail, continueAsGuest } =
+  const { sessionMode, continueWithGoogle, continueWithEmail, continueAsGuest } =
     useAppState();
+
+  useEffect(() => {
+    if (sessionMode === "firebase") router.replace("/");
+  }, [sessionMode, router]);
 
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [email, setEmail] = useState("");

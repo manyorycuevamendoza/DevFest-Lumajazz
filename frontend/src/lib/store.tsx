@@ -517,6 +517,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setActiveChild = (childId: string) => {
     setActiveChildId(childId);
+    void syncFirebaseUser({ activeChildId: childId });
   };
 
   const addChildProfile = (
@@ -690,8 +691,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             Cerrar sesión
           </Button>
         </div>
-      ) : (
+      ) : authChecked ? (
         children
+      ) : (
+        // Sin esto, al recargar se ve la app vacía y parece que se cerró la sesión
+        <div className="min-h-dvh w-full max-w-[390px] mx-auto bg-light-surface flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full border-4 border-light-primary border-t-transparent animate-spin" />
+        </div>
       )}
     </AppContext.Provider>
   );
