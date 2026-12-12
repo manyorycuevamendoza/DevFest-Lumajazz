@@ -1,0 +1,68 @@
+# ==============================================================================
+# IronCoach — Variables de Entorno (Plantilla Maestra)
+# ==============================================================================
+# Copia este archivo a `.env` (ya creado en la raíz) y completa los valores
+# reales de tu proyecto en Google Cloud Console y Firebase Console.
+# NUNCA subas `.env` con credenciales reales al repositorio.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. GOOGLE CLOUD PLATFORM (Backend FastAPI / Cloud Run)
+# ------------------------------------------------------------------------------
+# ID de tu proyecto en GCP (Console -> Inicio -> ID del proyecto)
+GOOGLE_CLOUD_PROJECT=ironcoach-devfest
+
+# Región de Cloud Run, Vertex AI y Firestore (recomendado: us-central1)
+GOOGLE_CLOUD_LOCATION=us-central1
+
+# Bucket privado de Cloud Storage para fotos de platos y despensa
+# Crear con: gcloud storage buckets create gs://ironcoach-devfest-food-images --location=us-central1
+GCS_BUCKET_NAME=ironcoach-devfest-food-images
+
+# ID del proyecto Firebase (usualmente igual a GOOGLE_CLOUD_PROJECT)
+FIREBASE_PROJECT_ID=ironcoach-devfest
+
+# ------------------------------------------------------------------------------
+# 2. GEMINI / VERTEX AI (IA como Sensor — Salida JSON Estructurada)
+# ------------------------------------------------------------------------------
+# Modelo vigente recomendado: gemini-4-hydrogen (nunca usar gemini-1.5 / 2.0 / 2.5)
+GEMINI_MODEL=gemini-4-hydrogen
+
+# En Cloud Run y desarrollo con ADC usa "true" (no requiere API key).
+# Si deseas probar en local solo con API key de Google AI Studio, cambia a "false".
+GEMINI_USE_VERTEXAI=true
+
+# Opcional: solo necesario si GEMINI_USE_VERTEXAI=false
+# Obtener en https://aistudio.google.com/apikey
+GEMINI_API_KEY=
+
+# ------------------------------------------------------------------------------
+# 3. SERVIDOR BACKEND & MODO DEMO LOCAL
+# ------------------------------------------------------------------------------
+PORT=8000
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,https://ironcoach-devfest.web.app,https://ironcoach-devfest.firebaseapp.com
+
+# Permite usar la app localmente sin token real de Firebase Auth / GCP mientras configuras la nube.
+# En producción en Cloud Run cámbialo a "false".
+ALLOW_DEMO_MODE=true
+
+# ------------------------------------------------------------------------------
+# 4. FRONTEND NEXT.JS (Variables públicas NEXT_PUBLIC_*)
+# ------------------------------------------------------------------------------
+# Obtener en Firebase Console -> Project settings -> Your apps -> Web app
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=ironcoach-devfest.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=ironcoach-devfest
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=ironcoach-devfest.firebasestorage.app
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
+
+# Firebase App Check (opcional para protección con reCAPTCHA Enterprise)
+NEXT_PUBLIC_RECAPTCHA_SITE_KEY=
+NEXT_PUBLIC_APPCHECK_DEBUG_TOKEN=true
+
+# URL del backend FastAPI (local: http://localhost:8000 | prod: https://tu-servicio.run.app)
+NEXT_PUBLIC_API_URL=http://localhost:8000
+
+# Habilita el botón de acceso rápido "Entrar en modo demo (María y Juanito)" en el frontend
+NEXT_PUBLIC_DEMO_MODE=true
