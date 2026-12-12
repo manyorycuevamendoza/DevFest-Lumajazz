@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 
 export function LoginView() {
   const router = useRouter();
@@ -182,18 +183,23 @@ export function LoginView() {
         )}
 
         <div className="flex items-center gap-gutter-md">
-          <div className="flex-1 h-px bg-border" />
-          <span className="font-body text-body-sm text-light-outline">o</span>
-          <div className="flex-1 h-px bg-border" />
+          <Separator className="flex-1" />
+          <span className="font-body text-label-sm text-light-outline">o</span>
+          <Separator className="flex-1" />
         </div>
 
-        <button
+        <Button
           type="button"
-          onClick={() => { continueAsGuest(); navigateAfterAuth(); }}
-          className="w-full font-label text-label-md text-light-outline underline-offset-2 hover:underline active:opacity-70 py-gutter-xs"
+          variant="ghost"
+          size="md"
+          onClick={() => {
+            continueAsGuest();
+            router.push("/");
+          }}
+          className="w-full text-light-outline hover:text-light-on-surface hover:bg-transparent underline-offset-2 hover:underline"
         >
           Explorar sin cuenta
-        </button>
+        </Button>
       </main>
     </div>
   );

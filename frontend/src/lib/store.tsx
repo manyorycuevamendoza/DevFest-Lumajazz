@@ -427,7 +427,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const continueAsGuest = () => {
-    setSessionMode("guest");
+    setSessionMode("demo");
     setOnboardingCompleted(true);
     setCaregiverName("Invitado");
   };

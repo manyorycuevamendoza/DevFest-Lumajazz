@@ -289,7 +289,7 @@ export default function HistoryPage() {
                       </div>
                     </div>
 
-                    <Separator />
+                    <Separator className="-mb-1" />
 
                     <footer className="flex items-center justify-end gap-gutter-sm">
                       <Button asChild variant="ghost" size="md">
