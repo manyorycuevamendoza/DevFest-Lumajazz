@@ -343,11 +343,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               if (typeof data.onboardingCompleted === "boolean") {
                 setOnboardingCompleted(data.onboardingCompleted);
               }
+              // Cargar datos reales del usuario — reemplaza la data demo
+              setChildrenProfiles(
+                Array.isArray(data.childrenProfiles) && data.childrenProfiles.length
+                  ? data.childrenProfiles
+                  : []
+              );
+              if (data.mealsByChild && typeof data.mealsByChild === "object") {
+                setMealsByChild(data.mealsByChild as Record<string, MealRecord[]>);
+              } else {
+                setMealsByChild({});
+              }
+              if (data.activeChildId) setActiveChildId(data.activeChildId);
+              else if (Array.isArray(data.childrenProfiles) && data.childrenProfiles.length) {
+                setActiveChildId(data.childrenProfiles[0].id);
+              }
+            } else {
+              // Usuario nuevo: sin hijos ni comidas
+              setChildrenProfiles([]);
+              setMealsByChild({});
             }
           } catch {
             // Usar respaldo local si Firestore no está accesible
           }
         }
+      } else {
+        // Logout: restaurar data demo para modo invitado
+        setChildrenProfiles(DEFAULT_CHILDREN);
+        setMealsByChild({ mateo: DEFAULT_MATEO_MEALS });
+        setActiveChildId("mateo");
+        setOnboardingCompleted(false);
+        setCaregiverName("María");
+        setSessionMode("guest");
       }
     });
 
@@ -356,6 +383,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
+    // Solo persistir en localStorage para sesiones de invitado/demo
+    if (sessionMode === "firebase") return;
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
@@ -457,12 +486,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
     if (existing) {
       const updated: ChildProfileItem = { ...existing, ...child };
-      setChildrenProfiles((prev) =>
-        prev.map((c) => (c.id === existing.id ? updated : c))
-      );
-      if (setAsActive) {
-        setActiveChildId(existing.id);
-      }
+      const next = childrenProfiles.map((c) => (c.id === existing.id ? updated : c));
+      setChildrenProfiles(next);
+      if (setAsActive) setActiveChildId(existing.id);
+      void syncFirebaseUser({ childrenProfiles: next, activeChildId: existing.id });
       return updated;
     }
 
@@ -470,10 +497,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...child,
       id: `child_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     };
-    setChildrenProfiles((prev) => [newItem, ...prev]);
-    if (setAsActive) {
-      setActiveChildId(newItem.id);
-    }
+    const next = [newItem, ...childrenProfiles];
+    setChildrenProfiles(next);
+    if (setAsActive) setActiveChildId(newItem.id);
+    void syncFirebaseUser({ childrenProfiles: next, activeChildId: newItem.id });
     return newItem;
   };
 
@@ -496,21 +523,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addMealForActiveChild = (meal: MealRecord) => {
     const normalizedMeal: MealRecord = {
       ...meal,
-      meal_date: meal.meal_date || "2026-12-12",
+      meal_date: meal.meal_date || new Date().toISOString().slice(0, 10),
     };
-    setMealsByChild((prev) => ({
-      ...prev,
-      [activeChildId]: [normalizedMeal, ...(prev[activeChildId] || [])],
-    }));
+    setMealsByChild((prev) => {
+      const next = {
+        ...prev,
+        [activeChildId]: [normalizedMeal, ...(prev[activeChildId] || [])],
+      };
+      void syncFirebaseUser({ mealsByChild: next });
+      return next;
+    });
   };
 
   const removeMealForActiveChild = async (mealId: string) => {
-    setMealsByChild((prev) => ({
-      ...prev,
-      [activeChildId]: (prev[activeChildId] || []).filter(
-        (m) => m.meal_id !== mealId
-      ),
-    }));
+    setMealsByChild((prev) => {
+      const next = {
+        ...prev,
+        [activeChildId]: (prev[activeChildId] || []).filter(
+          (m) => m.meal_id !== mealId
+        ),
+      };
+      void syncFirebaseUser({ mealsByChild: next });
+      return next;
+    });
     await deleteMealRemote(mealId);
   };
 
