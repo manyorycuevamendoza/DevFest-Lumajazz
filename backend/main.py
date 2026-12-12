@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from gemini import GeminiClient, GeminiNotConfiguredError
+from rag import TPCARetriever
 from nutrition import (
     FoodDatabase,
     NutritionCalculator,
@@ -39,7 +40,7 @@ app = FastAPI(
 
 cors_raw = os.environ.get(
     "CORS_ORIGINS",
-    "http://localhost:3000,http://127.0.0.1:3000,https://ironcoach-devfest.web.app,https://ironcoach-devfest.firebaseapp.com",
+    "http://localhost:3000,http://127.0.0.1:3000,https://gdp-event-d4uryj.web.app,https://gdp-event-d4uryj.firebaseapp.com",
 )
 cors_origins = [o.strip() for o in cors_raw.split(",") if o.strip()]
 
@@ -54,6 +55,7 @@ app.add_middleware(
 food_db = FoodDatabase()
 nutrition_calc = NutritionCalculator(food_db)
 gemini_client = GeminiClient(food_db)
+tpca_retriever = TPCARetriever()
 
 # Almacén en memoria para ejecución local / demo sin Firestore configurado
 _DEMO_STORE: dict[str, dict[str, Any]] = {}
@@ -424,6 +426,20 @@ def sync_inventory(
     else:
         _get_user_store(uid)["inventory"] = payload.items
     return {"count": len(payload.items), "items": payload.items}
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=500, description="Pregunta nutricional en español.")
+
+
+@app.post("/api/ask")
+def ask_tpca(
+    payload: AskRequest,
+    uid: str = Depends(verify_current_user),
+) -> dict[str, Any]:
+    """Responde preguntas nutricionales usando RAG sobre TPCA 2025 + Gemini."""
+    result = tpca_retriever.ask(payload.question)
+    return result
 
 
 @app.get("/api/recommendations")
