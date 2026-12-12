@@ -22,8 +22,9 @@ export function LoginView() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Siempre ir a "/" — page.tsx redirige a /onboarding si onboarding no está completo
   const navigateAfterAuth = () => {
-    router.push(onboardingCompleted ? "/" : "/onboarding");
+    router.push("/");
   };
 
   const handleGoogle = async () => {

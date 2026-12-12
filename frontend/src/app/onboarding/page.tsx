@@ -28,6 +28,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const {
     authChecked,
+    sessionMode,
     onboardingCompleted,
     childrenProfiles,
     addChildProfile,
@@ -128,9 +129,9 @@ export default function OnboardingPage() {
               className="hover:bg-light-surface-container-lowest"
             >
               <Link
-                href={onboardingCompleted ? "/profiles" : "/login"}
+                href={sessionMode === "firebase" ? "/profiles" : "/login"}
                 aria-label={
-                  onboardingCompleted
+                  sessionMode === "firebase"
                     ? "Volver a perfiles"
                     : "Volver al inicio de sesión"
                 }

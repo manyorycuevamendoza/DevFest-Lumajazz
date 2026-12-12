@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAppState } from "@/lib/store";
 import {
   detectChildMealConflicts,
@@ -35,9 +36,12 @@ const WEEK_DAYS = [
 ];
 
 export default function HomePage() {
+  const router = useRouter();
   const {
     ready,
+    authChecked,
     sessionMode,
+    onboardingCompleted,
     caregiverName,
     activeChild,
     activeChildMeals,
@@ -51,6 +55,13 @@ export default function HomePage() {
     dailyNoHemoMg,
     hasVitaminCActive,
   } = useAppState();
+
+  // Usuario Firebase sin onboarding → forzar flujo de registro
+  useEffect(() => {
+    if (authChecked && sessionMode === "firebase" && !onboardingCompleted) {
+      router.replace("/onboarding");
+    }
+  }, [authChecked, sessionMode, onboardingCompleted, router]);
 
   const [selectedDay, setSelectedDay] = useState(12);
   const [topRecipe, setTopRecipe] = useState<RecipeRecommendation | null>(null);
