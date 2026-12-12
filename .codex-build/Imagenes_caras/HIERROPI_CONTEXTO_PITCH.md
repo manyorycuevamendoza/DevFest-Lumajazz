@@ -33,18 +33,20 @@ HierroPi ayuda a las familias a conocer el aporte estimado de hierro de cada com
 
 ## 2. Estilo visual acordado
 
-- Formato 16:9.
-- Diseño limpio, fondos mayormente blancos y bastante espacio libre.
-- Títulos: Plus Jakarta Sans o DM Sans.
-- Texto: Roboto.
-- Azul principal: `#0E57E5`.
-- Verde: `#008645`.
-- Rojo: `#D62D20`.
-- Amarillo o naranja: `#FEA510`.
-- Blanco: `#FFFFFF`.
-- Mantener el lenguaje visual azul y naranja de la plantilla recibida.
-- Una idea central por diapositiva.
-- Texto breve y fácil de leer durante la exposición.
+- Formato 16:9 (1280 × 720 px), listo para presentación en vivo y exportación a PDF/PPT.
+- **Base de fondo blanco puro (`#FFFFFF`)** en todas las diapositivas, con composición editorial limpia y amplio espacio libre.
+- **Paleta de colores sólidos (sin tonos pastel):** los colores se aplican tal como son, con contraste nítido y uso intencional para jerarquía, acentos, cifras, etiquetas y bordes:
+  - Verde: `#008645` (aprovechamiento, buenas combinaciones, validación y aciertos).
+  - Azul: `#0E57E5` (tecnología, estructura, pasos del flujo y encabezados clave).
+  - Rojo: `#D62D20` (alerta del problema, cifras de anemia y brechas).
+  - Amarillo / Ámbar: `#FEA510` (énfasis, recomendaciones prácticas y llamadas de atención).
+  - Blanco base: `#FFFFFF` (lienzo principal).
+  - Neutros tipográficos: negro grafito `#111827` y gris oscuro `#374151` para lectura clara sobre blanco.
+- **Sin elementos estéticos de IA:** evitar destellos, brillos neón, degradados futuristas, íconos genéricos de robots o decoración artificial. Priorizar líneas limpias, tipografía sólida, bloques bien alineados y datos claros.
+- **Identidad visual:** incluir el logo oficial de **HierroPi** (`logo_hierropi.jpg`) en la portada, en la barra de marca discreta y en el cierre.
+- **Tipografía:** títulos en `Plus Jakarta Sans` o `DM Sans`; texto de cuerpo en `Roboto`.
+- **Estructura de pitch (180 segundos):** basada en el formato de pitch de hackatón — Portada (one-liner) → Gancho (0:15) → Problema con datos (0:30) → Usuaria (0:20) → Solución y flujo en 3 pasos + respaldo (1:00) → Diferenciación (0:20) → Equipo (0:20) → Cierre y demo (0:15).
+- Una idea central por diapositiva, texto breve y fácil de leer durante la exposición.
 - Evitar párrafos extensos, afirmaciones médicas absolutas y exceso de tarjetas.
 
 ## 3. Relato de las 10 diapositivas
