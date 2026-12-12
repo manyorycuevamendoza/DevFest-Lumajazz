@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 
 export function LoginView() {
   const router = useRouter();
-  const { onboardingCompleted, continueWithGoogle, continueWithEmail } =
+  const { onboardingCompleted, continueWithGoogle, continueWithEmail, continueAsGuest } =
     useAppState();
 
   const [showEmailForm, setShowEmailForm] = useState(false);
@@ -180,6 +180,20 @@ export function LoginView() {
             {error}
           </p>
         )}
+
+        <div className="flex items-center gap-gutter-md">
+          <div className="flex-1 h-px bg-border" />
+          <span className="font-body text-body-sm text-light-outline">o</span>
+          <div className="flex-1 h-px bg-border" />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => { continueAsGuest(); navigateAfterAuth(); }}
+          className="w-full font-label text-label-md text-light-outline underline-offset-2 hover:underline active:opacity-70 py-gutter-xs"
+        >
+          Explorar sin cuenta
+        </button>
       </main>
     </div>
   );

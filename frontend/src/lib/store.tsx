@@ -53,6 +53,7 @@ interface AppContextValue {
   hasVitaminCActive: boolean;
   continueWithGoogle: () => Promise<void>;
   continueWithEmail: (email: string, pass: string) => Promise<void>;
+  continueAsGuest: () => void;
   logout: () => Promise<void>;
   setActiveChild: (childId: string) => void;
   addChildProfile: (
@@ -425,6 +426,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSessionMode("demo");
   };
 
+  const continueAsGuest = () => {
+    setSessionMode("guest");
+    setOnboardingCompleted(true);
+    setCaregiverName("Invitado");
+  };
+
   const logout = async () => {
     const { auth } = getFirebaseClient();
     if (auth && firebaseUser) {
@@ -581,6 +588,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...metrics,
         continueWithGoogle,
         continueWithEmail,
+        continueAsGuest,
         logout,
         setActiveChild,
         addChildProfile,
