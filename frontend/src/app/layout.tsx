@@ -1,32 +1,34 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Inter, JetBrains_Mono } from "next/font/google";
+import {
+  Instrument_Sans,
+  Plus_Jakarta_Sans,
+  Spline_Sans_Mono,
+} from "next/font/google";
 import "@/styles/globals.css";
 import { AppProvider } from "@/lib/store";
-import { Header } from "@/components/layout/Header";
-import { ActionBar } from "@/components/layout/ActionBar";
 
-const jakarta = Plus_Jakarta_Sans({
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   weight: ["600", "700"],
-  variable: "--font-display",
+  variable: "--font-instrument",
 });
 
-const inter = Inter({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-body",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jakarta",
 });
 
-const jetbrains = JetBrains_Mono({
+const splineSansMono = Spline_Sans_Mono({
   subsets: ["latin"],
-  weight: ["500", "700"],
-  variable: "--font-mono",
+  weight: ["600"],
+  variable: "--font-spline-mono",
 });
 
 export const metadata: Metadata = {
-  title: "IronCoach — Hierro absorbible para tu bebé",
+  title: "IronCoach — Nutrición Materno-Infantil",
   description:
-    "Planner nutricional inteligente de alimentación, suplementación y presupuesto para combatir la anemia infantil en Perú.",
+    "Asistente nutricional inteligente para maximizar el hierro absorbible y prevenir la anemia infantil en Perú.",
 };
 
 export default function RootLayout({
@@ -37,20 +39,16 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      data-buttons="solid"
-      className={`${jakarta.variable} ${inter.variable} ${jetbrains.variable}`}
+      className={`${instrumentSans.variable} ${plusJakartaSans.variable} ${splineSansMono.variable}`}
     >
-      <body className="min-h-dvh bg-g-main text-ink flex flex-col">
-        <AppProvider>
-          <Header />
-          <main className="flex-1 w-full max-w-[480px] mx-auto px-6 pt-6 pb-24">
-            {children}
-            <p className="mt-8 pt-4 border-t border-[rgba(26,31,28,0.1)] text-[13px] text-muted text-center">
-              Estimación nutricional orientativa basada en la Tabla Peruana de Alimentos (INS). No diagnostica anemia ni reemplaza la indicación médica.
-            </p>
-          </main>
-          <ActionBar />
-        </AppProvider>
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+        />
+      </head>
+      <body className="bg-light-surface text-light-on-surface font-body antialiased">
+        <AppProvider>{children}</AppProvider>
       </body>
     </html>
   );

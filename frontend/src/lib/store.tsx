@@ -5,117 +5,250 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  signInWithPopup,
   createUserWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User,
 } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { getFirebaseClient, isFirebaseConfigured } from "./firebase";
-import { deleteMealRemote, type ConflictItem, type MealRecord } from "./api";
+import {
+  deleteMealRemote,
+  detectChildMealConflicts,
+  type MealRecord,
+  type TimelineConflictView,
+} from "./api";
+import {
+  DEFAULT_PLATE_HERO_IMAGE,
+  getChildDailyGoalMg,
+} from "./constants";
 
-export interface ChildProfile {
-  caregiverName: string;
-  childName: string;
-  ageMonths: number;
-  weightKg: number;
-  hasSupplement: boolean;
-}
-
-export interface InventoryItem {
+export interface ChildProfileItem {
   id: string;
-  name: string;
-  quantity: number;
-  unit: string;
-  category: string;
-  confidence?: number;
-  isInhibitor?: boolean;
+  firstName: string;
+  lastName: string;
+  ageMonths: number;
+  hasSupplement: boolean;
 }
 
 interface AppContextValue {
   ready: boolean;
   sessionMode: "guest" | "demo" | "firebase";
   firebaseUser: User | null;
-  profile: ChildProfile;
-  appliances: string[];
-  inventory: InventoryItem[];
-  meals: MealRecord[];
-  activeConflicts: ConflictItem[];
-  dismissedConflictIds: string[];
+  caregiverName: string;
   onboardingCompleted: boolean;
-  dailyTargetMg: number;
+  childrenProfiles: ChildProfileItem[];
+  activeChild: ChildProfileItem;
+  activeChildMeals: MealRecord[];
+  activeChildConflicts: TimelineConflictView[];
+  dailyGoalMg: number;
   dailyAbsorbableMg: number;
-  enterDemoMode: () => void;
-  loginWithEmail: (email: string, pass: string, register?: boolean) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  dailyTotalIronMg: number;
+  dailyAbsorptionPct: number;
+  dailyHemoMg: number;
+  dailyNoHemoMg: number;
+  hasVitaminCActive: boolean;
+  continueWithGoogle: () => Promise<void>;
+  continueWithEmail: (email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
-  saveProfile: (next: ChildProfile) => Promise<void>;
-  saveAppliances: (next: string[]) => Promise<void>;
-  saveInventory: (next: InventoryItem[]) => Promise<void>;
-  completeOnboarding: () => Promise<void>;
-  addMealRecord: (meal: MealRecord) => void;
-  removeMealRecord: (mealId: string) => Promise<void>;
-  dismissConflict: (conflictId: string) => void;
+  setActiveChild: (childId: string) => void;
+  addChildProfile: (
+    child: Omit<ChildProfileItem, "id">,
+    setAsActive?: boolean
+  ) => ChildProfileItem;
+  removeChildProfile: (childId: string) => void;
+  completeOnboarding: () => void;
+  addMealForActiveChild: (meal: MealRecord) => void;
+  removeMealForActiveChild: (mealId: string) => Promise<void>;
 }
 
-const DEFAULT_PROFILE: ChildProfile = {
-  caregiverName: "María",
-  childName: "Juanito",
-  ageMonths: 18,
-  weightKg: 10.8,
-  hasSupplement: true,
-};
+const STORAGE_KEY = "ironcoach_stitch_v2";
 
-const STORAGE_KEY = "ironcoach_state_v1";
+const DEFAULT_CHILDREN: ChildProfileItem[] = [
+  {
+    id: "mateo",
+    firstName: "Mateo",
+    lastName: "Quispe",
+    ageMonths: 18,
+    hasSupplement: true,
+  },
+  {
+    id: "sofia",
+    firstName: "Sofía",
+    lastName: "Quispe",
+    ageMonths: 9,
+    hasSupplement: true,
+  },
+  {
+    id: "lucas",
+    firstName: "Lucas",
+    lastName: "Quispe",
+    ageMonths: 28,
+    hasSupplement: false,
+  },
+  {
+    id: "valentina",
+    firstName: "Valentina",
+    lastName: "Quispe",
+    ageMonths: 50,
+    hasSupplement: false,
+  },
+];
+
+const DEFAULT_MATEO_MEALS: MealRecord[] = [
+  {
+    meal_id: "demo_almuerzo_1230",
+    timestamp: "2026-12-12T12:30:00",
+    meal_time: "12:30",
+    meal_type: "almuerzo",
+    photoUrl: DEFAULT_PLATE_HERO_IMAGE,
+    foods: [
+      {
+        food_id: "higado_pollo",
+        name: "Hígado de pollo",
+        quantity_grams: 100,
+        confidence: 0.96,
+        category: "carne",
+      },
+      {
+        food_id: "arroz_blanco",
+        name: "Arroz blanco",
+        quantity_grams: 150,
+        confidence: 0.91,
+        category: "cereal",
+      },
+      {
+        food_id: "jugo_naranja",
+        name: "Jugo de naranja",
+        quantity_ml: 200,
+        confidence: 0.94,
+        category: "fruta",
+      },
+    ],
+    analysis: {
+      iron_total_mg: 8.7,
+      iron_absorbable_mg: 2.6,
+      baseline_absorbable_mg: 2.1,
+      enhancer_gain_mg: 0.5,
+      absorption_rate: 0.3,
+      daily_target_mg: 1.5,
+      daily_coverage_pct: 173,
+      estimated_cost_soles: 3.18,
+      enhancers: [
+        {
+          type: "vitamin_c",
+          source: "Jugo de naranja",
+          effect: "aumenta absorción 3x",
+        },
+      ],
+      inhibitors: [],
+      iron_sources: [
+        {
+          food: "Hígado de pollo",
+          quantity: 100,
+          unit: "g",
+          iron_mg: 8.5,
+          iron_absorbable_mg: 2.1,
+          type: "hemo",
+        },
+        {
+          food: "Arroz blanco",
+          quantity: 150,
+          unit: "g",
+          iron_mg: 0.2,
+          iron_absorbable_mg: 0.5,
+          type: "no_hemo",
+        },
+      ],
+      recommendations: [
+        "Excelente combinación: la vitamina C de la naranja potenció el hierro del arroz.",
+      ],
+      score: 95,
+    },
+    conflicts: [],
+    recommendations: [
+      "Excelente combinación: la vitamina C de la naranja potenció el hierro del arroz.",
+    ],
+    score: 95,
+  },
+  {
+    meal_id: "demo_snack_1400",
+    timestamp: "2026-12-12T14:00:00",
+    meal_time: "14:00",
+    meal_type: "snack",
+    foods: [
+      {
+        food_id: "yogurt",
+        name: "Yogurt natural",
+        quantity_ml: 200,
+        confidence: 0.95,
+        category: "lacteo",
+      },
+    ],
+    analysis: {
+      iron_total_mg: 0,
+      iron_absorbable_mg: 0,
+      baseline_absorbable_mg: 0,
+      enhancer_gain_mg: 0,
+      absorption_rate: 0,
+      daily_target_mg: 1.5,
+      daily_coverage_pct: 0,
+      estimated_cost_soles: 1.7,
+      enhancers: [],
+      inhibitors: [
+        {
+          type: "calcium",
+          source: "Yogurt natural",
+          effect: "El calcio reduce la absorción del hierro ~50%",
+        },
+      ],
+      iron_sources: [],
+      recommendations: [
+        "Espera al menos 3 horas después del almuerzo con hierro antes de dar lácteos.",
+      ],
+      score: 40,
+    },
+    conflicts: [],
+    recommendations: [
+      "Espera al menos 3 horas después del almuerzo con hierro antes de dar lácteos.",
+    ],
+    score: 40,
+  },
+];
 
 const AppContext = createContext<AppContextValue | null>(null);
-
-function computeConflictsClient(meals: MealRecord[]): ConflictItem[] {
-  const merged: ConflictItem[] = [];
-  const seen = new Set<string>();
-  for (const meal of meals) {
-    for (const c of meal.conflicts || []) {
-      const key = c.id || `${c.tipo}:${c.mensaje}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        merged.push({ ...c, id: key });
-      }
-    }
-  }
-  return merged;
-}
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [sessionMode, setSessionMode] = useState<"guest" | "demo" | "firebase">("guest");
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<ChildProfile>(DEFAULT_PROFILE);
-  const [appliances, setAppliances] = useState<string[]>(["cocina", "refri", "sarten"]);
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  const [meals, setMeals] = useState<MealRecord[]>([]);
-  const [dismissedConflictIds, setDismissedConflictIds] = useState<string[]>([]);
+  const [caregiverName, setCaregiverName] = useState("María");
   const [onboardingCompleted, setOnboardingCompleted] = useState(false);
+  const [childrenProfiles, setChildrenProfiles] =
+    useState<ChildProfileItem[]>(DEFAULT_CHILDREN);
+  const [activeChildId, setActiveChildId] = useState("mateo");
+  const [mealsByChild, setMealsByChild] = useState<Record<string, MealRecord[]>>({
+    mateo: DEFAULT_MATEO_MEALS,
+  });
 
-  // Hidratar estado local al montar
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.sessionMode === "demo") setSessionMode("demo");
-        if (parsed.profile) setProfile(parsed.profile);
-        if (Array.isArray(parsed.appliances)) setAppliances(parsed.appliances);
-        if (Array.isArray(parsed.inventory)) setInventory(parsed.inventory);
-        if (Array.isArray(parsed.meals)) setMeals(parsed.meals);
-        if (Array.isArray(parsed.dismissedConflictIds)) {
-          setDismissedConflictIds(parsed.dismissedConflictIds);
-        }
+        if (parsed.caregiverName) setCaregiverName(parsed.caregiverName);
         if (typeof parsed.onboardingCompleted === "boolean") {
           setOnboardingCompleted(parsed.onboardingCompleted);
         }
+        if (Array.isArray(parsed.childrenProfiles) && parsed.childrenProfiles.length) {
+          setChildrenProfiles(parsed.childrenProfiles);
+        }
+        if (parsed.activeChildId) setActiveChildId(parsed.activeChildId);
+        if (parsed.mealsByChild) setMealsByChild(parsed.mealsByChild);
       }
     } catch {
-      // Ignorar localStorage corrupto
+      // Ignorar localStorage inválido
     }
 
     const { auth, db } = getFirebaseClient();
@@ -128,25 +261,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setFirebaseUser(user);
       if (user) {
         setSessionMode("firebase");
+        if (user.displayName) setCaregiverName(user.displayName.split(" ")[0]);
         if (db) {
           try {
             const snap = await getDoc(doc(db, "users", user.uid));
             if (snap.exists()) {
               const data = snap.data();
-              setProfile({
-                caregiverName: data.caregiverName || user.displayName || "Cuidador",
-                childName: data.childName || "Mi bebé",
-                ageMonths: Number(data.ageMonths || 18),
-                weightKg: Number(data.weightKg || 10.5),
-                hasSupplement: Boolean(data.hasSupplement),
-              });
-              if (Array.isArray(data.appliances)) setAppliances(data.appliances);
+              if (data.caregiverName) setCaregiverName(data.caregiverName);
               if (typeof data.onboardingCompleted === "boolean") {
                 setOnboardingCompleted(data.onboardingCompleted);
               }
             }
           } catch {
-            // Firestore offline: mantener estado local
+            // Usar respaldo local si Firestore no está accesible
           }
         }
       }
@@ -156,7 +283,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => unsub();
   }, []);
 
-  // Persistir estado local en cada cambio
   useEffect(() => {
     if (!ready) return;
     try {
@@ -164,12 +290,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         STORAGE_KEY,
         JSON.stringify({
           sessionMode,
-          profile,
-          appliances,
-          inventory,
-          meals,
-          dismissedConflictIds,
+          caregiverName,
           onboardingCompleted,
+          childrenProfiles,
+          activeChildId,
+          mealsByChild,
         })
       );
     } catch {
@@ -178,56 +303,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [
     ready,
     sessionMode,
-    profile,
-    appliances,
-    inventory,
-    meals,
-    dismissedConflictIds,
+    caregiverName,
     onboardingCompleted,
+    childrenProfiles,
+    activeChildId,
+    mealsByChild,
   ]);
 
-  const enterDemoMode = () => {
-    setSessionMode("demo");
-    setProfile(DEFAULT_PROFILE);
-    setAppliances(["cocina", "refri", "sarten", "licuadora", "olla_presion"]);
-    setOnboardingCompleted(true);
-  };
-
-  const loginWithEmail = async (email: string, pass: string, register = false) => {
-    const { auth } = getFirebaseClient();
-    if (!auth) {
-      throw new Error("Firebase Auth aún no tiene credenciales configuradas en .env.");
-    }
-    if (register) {
-      await createUserWithEmailAndPassword(auth, email, pass);
-    } else {
-      await signInWithEmailAndPassword(auth, email, pass);
-    }
-    setSessionMode("firebase");
-  };
-
-  const loginWithGoogle = async () => {
-    const { auth } = getFirebaseClient();
-    if (!auth) {
-      throw new Error("Firebase Auth aún no tiene credenciales configuradas en .env.");
-    }
-    const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
-    setSessionMode("firebase");
-  };
-
-  const logout = async () => {
-    const { auth } = getFirebaseClient();
-    if (auth && firebaseUser) {
-      await signOut(auth);
-    }
-    setFirebaseUser(null);
-    setSessionMode("guest");
-    setMeals([]);
-    setDismissedConflictIds([]);
-  };
-
-  const syncUserDoc = async (patch: Record<string, unknown>) => {
+  const syncFirebaseUser = async (patch: Record<string, unknown>) => {
     const { db } = getFirebaseClient();
     if (db && firebaseUser) {
       try {
@@ -242,64 +325,143 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const saveProfile = async (next: ChildProfile) => {
-    setProfile(next);
-    await syncUserDoc({
-      caregiverName: next.caregiverName,
-      childName: next.childName,
-      ageMonths: next.ageMonths,
-      weightKg: next.weightKg,
-      hasSupplement: next.hasSupplement,
+  const continueWithGoogle = async () => {
+    const { auth } = getFirebaseClient();
+    if (auth && isFirebaseConfigured) {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      setSessionMode("firebase");
+      return;
+    }
+    setSessionMode("demo");
+    setCaregiverName("María");
+  };
+
+  const continueWithEmail = async (email: string, pass: string) => {
+    const { auth } = getFirebaseClient();
+    if (auth && isFirebaseConfigured) {
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch {
+        await createUserWithEmailAndPassword(auth, email, pass);
+      }
+      setSessionMode("firebase");
+      return;
+    }
+    const cleanName = email.split("@")[0].trim();
+    if (cleanName) {
+      setCaregiverName(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
+    }
+    setSessionMode("demo");
+  };
+
+  const logout = async () => {
+    const { auth } = getFirebaseClient();
+    if (auth && firebaseUser) {
+      await signOut(auth);
+    }
+    setFirebaseUser(null);
+    setSessionMode("guest");
+  };
+
+  const setActiveChild = (childId: string) => {
+    setActiveChildId(childId);
+  };
+
+  const addChildProfile = (
+    child: Omit<ChildProfileItem, "id">,
+    setAsActive = true
+  ): ChildProfileItem => {
+    const newItem: ChildProfileItem = {
+      ...child,
+      id: `child_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setChildrenProfiles((prev) => [newItem, ...prev]);
+    if (setAsActive) {
+      setActiveChildId(newItem.id);
+    }
+    return newItem;
+  };
+
+  const removeChildProfile = (childId: string) => {
+    setChildrenProfiles((prev) => {
+      if (prev.length <= 1) return prev;
+      const next = prev.filter((c) => c.id !== childId);
+      if (activeChildId === childId && next.length > 0) {
+        setActiveChildId(next[0].id);
+      }
+      return next;
     });
   };
 
-  const saveAppliances = async (next: string[]) => {
-    setAppliances(next);
-    await syncUserDoc({ appliances: next });
-  };
-
-  const saveInventory = async (next: InventoryItem[]) => {
-    setInventory(next);
-  };
-
-  const completeOnboarding = async () => {
+  const completeOnboarding = () => {
     setOnboardingCompleted(true);
-    await syncUserDoc({ onboardingCompleted: true });
+    void syncFirebaseUser({ onboardingCompleted: true, caregiverName });
   };
 
-  const addMealRecord = (meal: MealRecord) => {
-    setMeals((prev) => [...prev, meal]);
+  const addMealForActiveChild = (meal: MealRecord) => {
+    setMealsByChild((prev) => ({
+      ...prev,
+      [activeChildId]: [meal, ...(prev[activeChildId] || [])],
+    }));
   };
 
-  const removeMealRecord = async (mealId: string) => {
-    setMeals((prev) => prev.filter((m) => m.meal_id !== mealId));
-    try {
-      await deleteMealRemote(mealId);
-    } catch {
-      // Ignorar si estaba solo en caché local
-    }
-  };
-
-  const dismissConflict = (conflictId: string) => {
-    setDismissedConflictIds((prev) => [...prev, conflictId]);
-  };
-
-  const dailyTargetMg = profile.ageMonths <= 12 ? 2.0 : 1.5;
-
-  const dailyAbsorbableMg = useMemo(
-    () =>
-      Number(
-        meals
-          .reduce((acc, m) => acc + Number(m.analysis?.iron_absorbable_mg || 0), 0)
-          .toFixed(2)
+  const removeMealForActiveChild = async (mealId: string) => {
+    setMealsByChild((prev) => ({
+      ...prev,
+      [activeChildId]: (prev[activeChildId] || []).filter(
+        (m) => m.meal_id !== mealId
       ),
-    [meals]
+    }));
+    await deleteMealRemote(mealId);
+  };
+
+  const activeChild = useMemo(
+    () =>
+      childrenProfiles.find((c) => c.id === activeChildId) || childrenProfiles[0],
+    [childrenProfiles, activeChildId]
   );
 
-  const activeConflicts = useMemo(() => {
-    const all = computeConflictsClient(meals);
-    return all.filter((c) => !dismissedConflictIds.includes(c.id || c.mensaje));
-  }, [meals, dismissedConflictIds]);
+  const activeChildMeals = useMemo(
+    () => mealsByChild[activeChild.id] || [],
+    [mealsByChild, activeChild.id]
+  );
+
+  const activeChildConflicts = useMemo(
+    () => detectChildMealConflicts(activeChildMeals),
+    [activeChildMeals]
+  );
+
+  const dailyGoalMg = getChildDailyGoalMg(activeChild.ageMonths);
+
+  const metrics = useMemo(() => {
+    let absorbable = 0;
+    let total = 0;
+    let hemo = 0;
+    let noHemo = 0;
+    let vitC = false;
+
+    for (const m of activeChildMeals) {
+      absorbable += Number(m.analysis?.iron_absorbable_mg || 0);
+      total += Number(m.analysis?.iron_total_mg || 0);
+      if ((m.analysis?.enhancers || []).some((e) => e.type === "vitamin_c")) {
+        vitC = true;
+      }
+      for (const src of m.analysis?.iron_sources || []) {
+        if (src.type === "hemo") hemo += Number(src.iron_absorbable_mg || 0);
+        else noHemo += Number(src.iron_absorbable_mg || 0);
+      }
+    }
+
+    const rate = total > 0 ? Math.round((absorbable / total) * 100) : 0;
+    return {
+      dailyAbsorbableMg: Number(absorbable.toFixed(1)),
+      dailyTotalIronMg: Number(total.toFixed(1)),
+      dailyAbsorptionPct: rate,
+      dailyHemoMg: Number(hemo.toFixed(1)),
+      dailyNoHemoMg: Number(noHemo.toFixed(1)),
+      hasVitaminCActive: vitC,
+    };
+  }, [activeChildMeals]);
 
   return (
     <AppContext.Provider
@@ -307,26 +469,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ready,
         sessionMode,
         firebaseUser,
-        profile,
-        appliances,
-        inventory,
-        meals,
-        activeConflicts,
-        dismissedConflictIds,
+        caregiverName,
         onboardingCompleted,
-        dailyTargetMg,
-        dailyAbsorbableMg,
-        enterDemoMode,
-        loginWithEmail,
-        loginWithGoogle,
+        childrenProfiles,
+        activeChild,
+        activeChildMeals,
+        activeChildConflicts,
+        dailyGoalMg,
+        ...metrics,
+        continueWithGoogle,
+        continueWithEmail,
         logout,
-        saveProfile,
-        saveAppliances,
-        saveInventory,
+        setActiveChild,
+        addChildProfile,
+        removeChildProfile,
         completeOnboarding,
-        addMealRecord,
-        removeMealRecord,
-        dismissConflict,
+        addMealForActiveChild,
+        removeMealForActiveChild,
       }}
     >
       {children}
