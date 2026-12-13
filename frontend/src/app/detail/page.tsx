@@ -237,6 +237,7 @@ function MealDetailContent() {
           <ul className="flex flex-col gap-2.5">
             {foodRows.map(({ food, qty, unit, iron, kind }, idx) => {
               const style = FOOD_STYLES[kind];
+              const chipLabel = lookupCatalogFood(food)?.has_tannins ? "Taninos" : style.label;
               const isTop = iron > 0 && iron === topIron && foodRows.length > 1;
               const showsIron = kind === "hemo" || kind === "noHemo";
 
@@ -263,7 +264,7 @@ function MealDetailContent() {
                         <span
                           className={`rounded-full px-2 py-0.5 font-label text-label-sm text-light-on-primary ${style.chip}`}
                         >
-                          {style.label}
+                          {chipLabel}
                         </span>
                         <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">
                           {qty} {unit}

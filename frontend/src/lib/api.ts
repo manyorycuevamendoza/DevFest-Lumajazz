@@ -259,12 +259,12 @@ function capitalize(text: string): string {
 
 /** Alimento que frena el hierro en una comida y por qué. */
 function describeInhibitor(meal: MealRecord): { name: string; kind: string } {
+  const tannin = meal.foods.find((f) => lookupCatalogFood(f)?.has_tannins);
+  if (tannin) return { name: tannin.name, kind: "tiene taninos" };
   const dairy = meal.foods.find(
     (f) => f.category === "lacteo" || lookupCatalogFood(f)?.role === "lacteo"
   );
   if (dairy) return { name: dairy.name, kind: "lácteo" };
-  const tannin = meal.foods.find((f) => lookupCatalogFood(f)?.has_tannins);
-  if (tannin) return { name: tannin.name, kind: "tiene taninos" };
   const calcium = meal.foods.find(
     (f) => (lookupCatalogFood(f)?.calcium_mg_100g ?? 0) >= 100
   );

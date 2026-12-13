@@ -335,7 +335,7 @@ export default function HomePage() {
                   className="text-[20px] text-light-error shrink-0"
                 />
                 <h2 className="font-title text-title-md text-light-on-error-container">
-                  Conflicto de horario
+                  Recomendación para aprovechar el hierro
                 </h2>
               </div>
               <Badge
